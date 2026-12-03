@@ -1,6 +1,8 @@
 # Aegis
 
-App móvil (Flutter) de ciberseguridad con dos módulos. Detalle completo de alcance, decisiones y mecanismos exactos: [`ESPECIFICACION.md`](./ESPECIFICACION.md).
+App móvil (Flutter) de ciberseguridad con tres módulos. Detalle completo de alcance, decisiones y mecanismos exactos: [`ESPECIFICACION.md`](./ESPECIFICACION.md).
+
+Los 3 módulos fueron probados en un celular real (Android), no solo con `flutter analyze`: ping sweep real detectando equipos de la red, lista de apps instaladas real, y filtros antiguos/duplicados/grandes corriendo sobre la galería real del equipo.
 
 ## Módulo 1 — Escaneo de red WiFi (implementado, básico)
 
@@ -27,11 +29,12 @@ RAM, caché, datos de fondo/suspensión y desinstalar apps. Sin root forzoso, do
 
 | Función | Con Shizuku | Sin Shizuku |
 |---|---|---|
-| Liberar RAM | `am kill <pkg>` por app | No hay ruta manual equivalente |
+| Liberar RAM | `am kill <pkg>` por app | Sin ruta manual equivalente |
 | Vaciar caché de todas las apps | `pm trim-caches <bytes>` | Abrir Ajustes de almacenamiento de cada app, el usuario toca "Borrar caché" |
+| Ahorro de energía (apagado/parcial/extremo) | `cmd netpolicy` — restringe datos de fondo por app según categoría (social/ofimática/multimedia exentas en parcial, solo social en extremo) | Ajustes de la app, usuario togglea "Restringir datos en segundo plano" |
 | Desinstalar | `pm uninstall -k --user 0 <pkg>` (igual a adb) | Diálogo de desinstalar del sistema; en apps de sistema puede ofrecer solo "Desactivar" |
 
-Pendiente (especificado, no implementado): ahorro de energía por niveles (parcial/extremo) y suspensión profunda por app — necesitan reflexión a `NetworkPolicyManager`/`IDeviceIdleController` vía Shizuku.
+Pendiente (especificado, no implementado): suspensión profunda por app elegida.
 
 ### Código
 
@@ -40,14 +43,31 @@ lib/
   services/
     shizuku_service.dart     -> ping/checkPermission/requestPermission/run (shizuku_api_plugin)
     optimizer_actions.dart    -> decide rama Shizuku vs manual por acción
+  widgets/shizuku_banner.dart -> banner de estado, compartido
   screens/
-    optimizer_screen.dart     -> UI: estado Shizuku, lista de apps, RAM/caché/desinstalar
+    optimizer_screen.dart     -> UI: RAM, caché, desinstalar, lista de apps
+    power_saving_screen.dart  -> UI: niveles de ahorro de energía
+```
+
+## Módulo 3 — Limpiador de archivos (implementado)
+
+Fotos/videos de la galería (MediaStore) por 3 filtros: antiguos (+10 meses), duplicados exactos (hash MD5 dentro de grupos del mismo tamaño) y pesados (≥50 MB). Selección múltiple y borrado por lote, con un switch para elegir papelera del sistema (recuperable) o borrado definitivo — un solo diálogo de confirmación del sistema por lote en ambos casos.
+
+No cubre documentos ni carpetas de otras apps (solo lo que indexa la galería) — ver `ESPECIFICACION.md` para por qué y qué haría falta para ampliarlo.
+
+### Código
+
+```
+lib/
+  models/cleanable_file.dart
+  services/file_cleaner_service.dart -> filtros + delete(toTrash:)
+  screens/file_cleaner_screen.dart
 ```
 
 ## Stack
 
-Flutter + Dart. `installed_apps` (listar/desinstalar/abrir ajustes de apps), `shizuku_api_plugin` (shell privilegiado sin root), `network_info_plus` + `dart_ping` (Módulo 1, este último ejecuta el binario `ping` del sistema vía proceso, no sockets crudos).
+Flutter + Dart. `installed_apps` (listar/desinstalar/abrir ajustes de apps), `shizuku_api_plugin` (shell privilegiado sin root), `network_info_plus` + `dart_ping` (Módulo 1, este último ejecuta el binario `ping` del sistema vía proceso, no sockets crudos), `photo_manager` + `crypto` (Módulo 3).
 
 ## Requisitos Android
 
-`minSdk 24` (lo exige Shizuku). Permisos: `INTERNET`, `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE`, `ACCESS_FINE_LOCATION` (Módulo 1), `QUERY_ALL_PACKAGES` (Módulo 2, vía `installed_apps`). Para la rama con privilegios del optimizador: app [Shizuku](https://shizuku.rikka.app/) instalada + depuración inalámbrica pareada una vez (o root).
+`minSdk 24` (lo exige Shizuku). Permisos: `INTERNET`, `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE`, `ACCESS_FINE_LOCATION` (Módulo 1), `QUERY_ALL_PACKAGES` (Módulo 2, vía `installed_apps`), `READ_MEDIA_IMAGES`/`READ_MEDIA_VIDEO`/`READ_EXTERNAL_STORAGE` (Módulo 3). Para la rama con privilegios del optimizador: app [Shizuku](https://shizuku.rikka.app/) instalada + depuración inalámbrica pareada una vez (o root).

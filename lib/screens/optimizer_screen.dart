@@ -3,6 +3,8 @@ import 'package:installed_apps/installed_apps.dart';
 
 import '../services/optimizer_actions.dart';
 import '../services/shizuku_service.dart';
+import '../widgets/shizuku_banner.dart';
+import 'power_saving_screen.dart';
 
 /// Pantalla del Módulo 2 (ver ESPECIFICACION.md). Primera versión: lista de
 /// apps instaladas, estado de Shizuku, liberar RAM, vaciar caché, desinstalar.
@@ -30,9 +32,12 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     final status = await _actions.shizukuStatus();
+    // excludeSystemApps:false para no perder Maps/YouTube/Mensajes (son
+    // "system" en muchos equipos); excludeNonLaunchableApps:true (default)
+    // para no listar componentes internos sin ícono (navbar, accesibilidad,
+    // etc.) que no son bloatware real — se vieron en una prueba en celular.
     final apps = await InstalledApps.getInstalledApps(
       excludeSystemApps: false,
-      excludeNonLaunchableApps: false,
     );
     apps.sort((a, b) => a.name.compareTo(b.name));
     if (!mounted) return;
@@ -78,12 +83,23 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Optimizador')),
+      appBar: AppBar(
+        title: const Text('Optimizador'),
+        actions: [
+          IconButton(
+            tooltip: 'Ahorro de energía',
+            icon: const Icon(Icons.battery_saver),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PowerSavingScreen()),
+            ),
+          ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
-                _ShizukuBanner(
+                ShizukuBanner(
                   status: _status,
                   busy: _busy,
                   onActivate: _activateShizuku,
@@ -131,8 +147,7 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
                               icon: const Icon(Icons.delete_sweep_outlined),
                               onPressed: _busy
                                   ? null
-                                  : () => _actions
-                                      .openCacheSettingsFor(app.packageName),
+                                  : () => _actions.openAppInfo(app.packageName),
                             ),
                             IconButton(
                               tooltip: 'Desinstalar',
@@ -150,48 +165,6 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
                 ),
               ],
             ),
-    );
-  }
-}
-
-class _ShizukuBanner extends StatelessWidget {
-  final ShizukuStatus status;
-  final bool busy;
-  final VoidCallback onActivate;
-
-  const _ShizukuBanner({
-    required this.status,
-    required this.busy,
-    required this.onActivate,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final (label, color) = switch (status) {
-      ShizukuStatus.granted => ('Shizuku activo: acciones automáticas', Colors.green),
-      ShizukuStatus.denied => ('Shizuku corriendo, falta autorizar', Colors.orange),
-      ShizukuStatus.notRunning => (
-          'Sin Shizuku: cada acción pedirá confirmación manual',
-          Colors.grey
-        ),
-    };
-    return Material(
-      color: color.withValues(alpha: 0.12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: [
-            Icon(Icons.security, color: color),
-            const SizedBox(width: 8),
-            Expanded(child: Text(label)),
-            if (status != ShizukuStatus.granted)
-              TextButton(
-                onPressed: busy ? null : onActivate,
-                child: const Text('Activar'),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }

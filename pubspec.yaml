@@ -49,6 +49,11 @@ dependencies:
   shizuku_api_plugin: ^1.0.4
   installed_apps: ^2.2.1
 
+  # Módulo 3 (limpiador de archivos): fotos/videos vía MediaStore, con
+  # borrado/papelera por lote y confirmación del sistema (Android 11+).
+  photo_manager: ^3.12.0
+  crypto: ^3.0.6
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

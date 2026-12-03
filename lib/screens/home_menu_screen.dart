@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../theme/palais_theme.dart';
 import 'device_list_screen.dart';
+import 'file_cleaner_screen.dart';
 import 'optimizer_screen.dart';
 
 /// Punto de entrada: elegir entre los dos módulos del proyecto.
@@ -10,27 +12,113 @@ class HomeMenuScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Aegis')),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
           children: [
-            FilledButton.icon(
-              icon: const Icon(Icons.wifi_find),
-              label: const Text('Módulo 1: Escaneo de red'),
-              onPressed: () => Navigator.of(context).push(
+            Text(
+              'PROYECTO',
+              style: TextStyle(
+                letterSpacing: 4,
+                fontWeight: FontWeight.w600,
+                color: PalaisTheme.burntOrange,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text('AEGIS', style: Theme.of(context).textTheme.headlineLarge),
+            const SizedBox(height: 32),
+            _ModuleCard(
+              icon: Icons.wifi_find,
+              blobColor: PalaisTheme.skyBlue,
+              title: 'ESCANEO DE RED',
+              subtitle:
+                  'Barre tu WiFi doméstica: IP, estado y SO estimado de cada equipo conectado.',
+              onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const DeviceListScreen()),
               ),
             ),
             const SizedBox(height: 16),
-            FilledButton.icon(
-              icon: const Icon(Icons.speed),
-              label: const Text('Módulo 2: Optimizador'),
-              onPressed: () => Navigator.of(context).push(
+            _ModuleCard(
+              icon: Icons.speed,
+              blobColor: PalaisTheme.honeyGold,
+              title: 'OPTIMIZADOR',
+              subtitle:
+                  'RAM, caché, ahorro de energía por niveles y desinstalar apps.',
+              onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const OptimizerScreen()),
               ),
             ),
+            const SizedBox(height: 16),
+            _ModuleCard(
+              icon: Icons.cleaning_services,
+              blobColor: PalaisTheme.mintSage,
+              title: 'LIMPIADOR DE ARCHIVOS',
+              subtitle:
+                  'Fotos/videos antiguos, duplicados o grandes: elegí y borrá o mandá a papelera.',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const FileCleanerScreen()),
+              ),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ModuleCard extends StatelessWidget {
+  final IconData icon;
+  final Color blobColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _ModuleCard({
+    required this.icon,
+    required this.blobColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: blobColor.withValues(alpha: 0.35),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: PalaisTheme.deepIndigo),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: 4),
+                    Text(subtitle,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: PalaisTheme.inkBlack)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: PalaisTheme.deepIndigo),
+            ],
+          ),
         ),
       ),
     );
