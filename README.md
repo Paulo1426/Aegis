@@ -2,9 +2,21 @@
 
 App móvil (Flutter) de ciberseguridad con dos módulos. Detalle completo de alcance, decisiones y mecanismos exactos: [`ESPECIFICACION.md`](./ESPECIFICACION.md).
 
-## Módulo 1 — Escaneo de red WiFi (especificado, pendiente de implementar)
+## Módulo 1 — Escaneo de red WiFi (implementado, básico)
 
-Descubre y lista dispositivos conectados a tu propia red WiFi: IP, MAC, fabricante (OUI), hostname, SO estimado (fingerprint pasivo). Todo desde la capa de red local, nunca desde el dispositivo remoto — no se toca número de teléfono, correos ni apps de mensajería de nadie, eso sería spyware y fuera de alcance del proyecto.
+Ping sweep de tu propia subred WiFi (asume /24): IP, si respondió, RTT y SO estimado por TTL de la respuesta ICMP (heurística de 3 cubetas: Windows~128 / Unix-Android-iOS~64 / equipo de red~255 — no distingue Android de un Linux de escritorio, ambos arrancan en TTL 64).
+
+MAC, fabricante (OUI) y hostname quedan **sin implementar**: Android 10+ bloquea la tabla ARP a apps de terceros sin root, así que no hay forma confiable de obtener la MAC de otro dispositivo desde el celular. Nada de esto toca número de teléfono, correos ni apps de mensajería de nadie — eso sería spyware y queda fuera de alcance del proyecto. Detalle completo: [`ESPECIFICACION.md`](./ESPECIFICACION.md).
+
+### Código
+
+```
+lib/
+  models/device.dart            -> Device, guessOsFromTtl()
+  services/network_scanner.dart  -> NetworkScanner.scan() (ping sweep)
+  providers/scan_provider.dart   -> ScanProvider (ChangeNotifier)
+  screens/device_list_screen.dart, home_menu_screen.dart
+```
 
 ## Módulo 2 — Optimizador del dispositivo (implementado)
 
@@ -34,8 +46,8 @@ lib/
 
 ## Stack
 
-Flutter + Dart. `installed_apps` (listar/desinstalar/abrir ajustes de apps), `shizuku_api_plugin` (shell privilegiado sin root), `network_info_plus` + `dart_ping` (Módulo 1).
+Flutter + Dart. `installed_apps` (listar/desinstalar/abrir ajustes de apps), `shizuku_api_plugin` (shell privilegiado sin root), `network_info_plus` + `dart_ping` (Módulo 1, este último ejecuta el binario `ping` del sistema vía proceso, no sockets crudos).
 
 ## Requisitos Android
 
-`minSdk 24` (lo exige Shizuku). Para la rama con privilegios: app [Shizuku](https://shizuku.rikka.app/) instalada + depuración inalámbrica pareada una vez (o root).
+`minSdk 24` (lo exige Shizuku). Permisos: `INTERNET`, `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE`, `ACCESS_FINE_LOCATION` (Módulo 1), `QUERY_ALL_PACKAGES` (Módulo 2, vía `installed_apps`). Para la rama con privilegios del optimizador: app [Shizuku](https://shizuku.rikka.app/) instalada + depuración inalámbrica pareada una vez (o root).

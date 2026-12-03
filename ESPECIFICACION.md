@@ -6,42 +6,48 @@ App móvil (Flutter) para descubrir y listar dispositivos conectados a una red W
 
 Todo dato viene de la capa de red local, nunca del dispositivo remoto en sí (eso requeriría malware, fuera de alcance y fuera de la ley sin consentimiento).
 
-| Dato | Cómo se obtiene |
-|---|---|
-| IP del dispositivo | Barrido de la subred (ping sweep / ARP) |
-| MAC address | Tabla ARP del sistema |
-| Fabricante (vendor) | Lookup de OUI (primeros 3 bytes de la MAC) contra base de datos IEEE |
-| Hostname | Resolución mDNS/NetBIOS si el dispositivo lo anuncia |
-| Sistema operativo (estimado) | Fingerprint pasivo: TTL, tamaño de ventana TCP, orden de opciones TCP |
-| Estado conexión | Último ping exitoso / tiempo de respuesta |
-| Uso de ancho de banda (opcional) | Solo si se corre desde el router (SNMP/API del router), no desde un celular en la red |
+| Dato | Cómo se obtiene | Estado |
+|---|---|---|
+| IP del dispositivo | Barrido de la subred (ping sweep) | **Implementado** |
+| Estado conexión / RTT | Resultado del ping (`dart_ping`, shell al binario `ping` del sistema) | **Implementado** |
+| Sistema operativo (estimado) | TTL de la respuesta ICMP, heurística de 3 cubetas (Windows~128 / Unix~64 / red~255) | **Implementado, basto** — no distingue Linux/Android/macOS/iOS entre sí (todos TTL 64) |
+| MAC address | Tabla ARP del sistema | **No implementado** — Android 10+ bloquea `/proc/net/arp` a apps de terceros sin root; sin MAC no hay vendor/OUI tampoco |
+| Fabricante (vendor) | OUI de la MAC | **Bloqueado**, depende de MAC |
+| Hostname | mDNS/NetBIOS | **Pendiente** — PTR reverso por mDNS es viable en teoría (RFC 6762 §12) pero no se verificó que el paquete usado lo expusiera; se deja para una iteración futura en vez de improvisarlo |
+| Uso de ancho de banda (opcional) | SNMP/API del router | Fuera de esta app (solo desde el router) |
+
+Fingerprint TCP activo (orden de opciones, ventana) tampoco es posible: `dart:io` no expone sockets crudos, y eso también requeriría root en Android.
 
 ## Fuera de alcance (explícitamente excluido)
 
 Número de teléfono, correos, apps de mensajería, contenido de tráfico cifrado (HTTPS). Ninguno de estos es observable desde la red sin comprometer el dispositivo de la otra persona; implementarlo sería spyware, no un proyecto de clase.
 
-## Arquitectura sugerida
+## Arquitectura (implementada)
 
 ```
 lib/
-  models/      -> Device (ip, mac, vendor, hostname, osGuess, lastSeen)
-  services/    -> NetworkScanner (ARP/ping sweep), OuiLookupService, OsFingerprintService
-  providers/   -> ScanProvider (estado del escaneo, lista de dispositivos)
-  screens/     -> DeviceListScreen, DeviceDetailScreen
-  widgets/     -> liquid_glass/ (tema), tarjetas de dispositivo
-  theme/       -> liquid_glass_theme.dart
+  models/      -> device.dart: Device (ip, reachable, rtt, ttl, osGuess, lastSeen), guessOsFromTtl()
+  services/    -> network_scanner.dart: NetworkScanner.scan() (ping sweep por tandas de 24)
+  providers/   -> scan_provider.dart: ScanProvider (ChangeNotifier, sin paquete externo)
+  screens/     -> device_list_screen.dart, home_menu_screen.dart (entrada a los 2 módulos)
+  widgets/     -> liquid_glass/ (tema, aún no integrado a estas pantallas)
 ```
+
+MAC/vendor/hostname no tienen servicio propio todavía (ver tabla de arriba): no hay `OuiLookupService` ni `OsFingerprintService` por ahora, solo la heurística de TTL dentro de `device.dart`.
 
 ## Stack
 
 - Flutter + Dart.
-- Escaneo: paquete `network_tools` o `dart:io` RawSocket para ARP/ping; en Android, permiso `ACCESS_WIFI_STATE` + `CHANGE_WIFI_STATE`.
-- Base OUI: archivo local `oui.json` (snapshot de IEEE, no requiere red).
-- Persistencia opcional: SQLite/Hive para historial de dispositivos vistos.
+- Escaneo: `dart_ping` (shell al binario `ping` del sistema — por eso sí se obtiene TTL, aunque no haya sockets crudos), `network_info_plus` para la IP WiFi propia.
+- Sin persistencia todavía: la lista vive solo en memoria durante la sesión de escaneo.
 
-## Permisos Android requeridos
+## Permisos Android requeridos (ya en el manifest)
 
-`ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE`, `CHANGE_WIFI_STATE`, `ACCESS_FINE_LOCATION` (Android exige location permission para listar redes/ARP en versiones recientes).
+`INTERNET`, `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE`, `ACCESS_FINE_LOCATION` (Android 10+ exige location permission para leer IP/subred WiFi; se pide en runtime con `permission_handler` al tocar "Escanear").
+
+## Shortcut tomado
+
+`NetworkScanner.hostsForSubnet()` asume máscara /24 y barre solo el último octeto (`x.y.z.1`–`x.y.z.254`). Cubre el caso normal de router doméstico. Si la red real usa otra máscara, ampliar leyendo `NetworkInfo().getWifiSubmask()` y calculando el rango real.
 
 ## Consideración ética/legal
 
