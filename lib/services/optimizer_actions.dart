@@ -1,6 +1,15 @@
+import 'package:flutter/services.dart';
 import 'package:installed_apps/installed_apps.dart';
 
 import 'shizuku_service.dart';
+
+/// `ActivityManager.killBackgroundProcesses`: API pública, permiso normal
+/// (`KILL_BACKGROUND_PROCESSES`, se otorga solo al instalar). Sin plugin de
+/// Flutter que la exponga, de ahí el canal nativo en `MainActivity.kt`.
+/// Es lo mismo que usan los "RAM booster" de Play Store sin root/Shizuku;
+/// límite real: solo mata procesos en caché que Android ya iba a matar
+/// solo (LMK), el beneficio es mayormente cosmético, no mágico.
+const _ramChannel = MethodChannel('aegis/ram');
 
 /// Nivel de ahorro de energía. Se implementa restringiendo datos de fondo
 /// por app (Data Saver de Android, `cmd netpolicy`) — reduce batería al
@@ -61,18 +70,27 @@ class OptimizerActions {
 
   Future<ShizukuStatus> shizukuStatus() => shizuku.checkStatus();
 
-  /// Mata procesos en 2do plano de [packages]. Sin Shizuku no hay ruta
-  /// manual equivalente (Android no expone esto a terceros ni por Ajustes).
+  /// Mata procesos en 2do plano de [packages]. Con Shizuku usa `am kill`
+  /// (más agresivo, mata aunque no esté en caché). Sin Shizuku usa
+  /// `ActivityManager.killBackgroundProcesses` (API pública, mismo truco que
+  /// los "RAM booster" de Play Store) — solo limpia procesos ya en caché que
+  /// Android iba a matar solo, por eso el beneficio real es menor.
   Future<OptimizerResult> freeRam(List<String> packages) async {
-    if (await shizuku.checkStatus() != ShizukuStatus.granted) {
-      return const OptimizerResult(OptimizerOutcome.needsShizuku,
-          'Liberar RAM de otras apps necesita Shizuku autorizado.');
+    if (await shizuku.checkStatus() == ShizukuStatus.granted) {
+      for (final pkg in packages) {
+        await shizuku.run('am kill $pkg');
+      }
+      return OptimizerResult(OptimizerOutcome.done,
+          '${packages.length} app(s) liberadas de RAM (Shizuku).');
     }
     for (final pkg in packages) {
-      await shizuku.run('am kill $pkg');
+      await _ramChannel
+          .invokeMethod('killBackgroundProcesses', {'package': pkg});
     }
     return OptimizerResult(
-        OptimizerOutcome.done, '${packages.length} app(s) liberadas de RAM.');
+      OptimizerOutcome.done,
+      '${packages.length} app(s) liberadas de RAM.',
+    );
   }
 
   /// Borra caché de TODAS las apps de un golpe (equivalente al modo

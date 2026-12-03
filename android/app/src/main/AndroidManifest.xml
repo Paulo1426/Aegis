@@ -5,6 +5,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
+    <!-- Módulo 2 (liberar RAM sin Shizuku): permiso normal, se otorga solo
+         al instalar, sin diálogo. Ver MainActivity.kt. -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+
     <!-- Módulo 3 (limpiador de archivos): acceso a fotos/videos vía
          MediaStore (photo_manager). READ_EXTERNAL_STORAGE solo hasta
          Android 12; en 13+ lo reemplazan los READ_MEDIA_*. -->

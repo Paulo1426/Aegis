@@ -29,7 +29,7 @@ RAM, caché, datos de fondo/suspensión y desinstalar apps. Sin root forzoso, do
 
 | Función | Con Shizuku | Sin Shizuku |
 |---|---|---|
-| Liberar RAM | `am kill <pkg>` por app | Sin ruta manual equivalente |
+| Liberar RAM | `am kill <pkg>` por app | `ActivityManager.killBackgroundProcesses` (API pública, sin diálogo) |
 | Vaciar caché de todas las apps | `pm trim-caches <bytes>` | Abrir Ajustes de almacenamiento de cada app, el usuario toca "Borrar caché" |
 | Ahorro de energía (apagado/parcial/extremo) | `cmd netpolicy` — restringe datos de fondo por app según categoría (social/ofimática/multimedia exentas en parcial, solo social en extremo) | Ajustes de la app, usuario togglea "Restringir datos en segundo plano" |
 | Desinstalar | `pm uninstall -k --user 0 <pkg>` (igual a adb) | Diálogo de desinstalar del sistema; en apps de sistema puede ofrecer solo "Desactivar" |
