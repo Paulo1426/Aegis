@@ -14,6 +14,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Aegis',
+      debugShowCheckedModeBanner: false,
       theme: PalaisTheme.light,
       home: const HomeMenuScreen(),
     );
