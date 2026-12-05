@@ -19,5 +19,10 @@ class CleanableFile {
     required this.date,
   });
 
+  String get name {
+    final title = asset.title;
+    return title == null || title.isEmpty ? 'Sin nombre' : title;
+  }
+
   double get sizeMb => sizeBytes / (1024 * 1024);
 }

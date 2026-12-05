@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../../animations/ciclo_lento.dart';
 import '../../theme.dart';
+import '../../theme/palais_theme.dart';
 
-/// Fondo líquido: gris claro con manchas verdes/menta muy suaves que flotan
+/// Fondo líquido: gris claro con manchas azul/miel/menta muy suaves que flotan
 /// despacio, para que el vidrio tenga algo que desenfocar. [acento] tiñe
-/// dos de las manchas (p. ej. con el color de la dificultad) y cambia con una
-/// transición suave. [manchas] cambia las otras dos (menta y verde por
-/// defecto), p. ej. con los colores de un género.
+/// dos de las manchas y cambia con una
+/// transición suave. [manchas] cambia las otras dos (miel y menta por
+/// defecto).
 class LiquidBackground extends StatefulWidget {
   const LiquidBackground({
     super.key,
@@ -57,20 +58,21 @@ class _LiquidBackgroundState extends State<LiquidBackground> {
         // Capa propia: animar el fondo no repinta el contenido de encima.
         child: RepaintBoundary(
           child: TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: widget.acento ?? AppColors.verde),
+            tween: ColorTween(end: widget.acento ?? PalaisTheme.skyBlue),
             duration: const Duration(milliseconds: 500),
             curve: Curves.easeInOut,
             builder: (context, color, _) => CustomPaint(
               painter: _BlobsPainter(
                 _ciclo,
                 color!,
-                widget.manchas ?? (_BlobsPainter._menta, AppColors.verde),
+                widget.manchas ?? (PalaisTheme.honeyGold, PalaisTheme.mintSage),
               ),
             ),
           ),
         ),
       ),
-      widget.child,
+      // Las tarjetas de la pantalla comparten una sola captura del fondo.
+      BackdropGroup(child: widget.child),
     ],
   );
 }
@@ -81,9 +83,6 @@ class _BlobsPainter extends CustomPainter {
   final CicloLento ciclo;
   final Color acento;
   final (Color, Color) manchas;
-
-  // Menta suave de la paleta.
-  static const _menta = Color(0xFFB8F2D0);
 
   @override
   void paint(Canvas canvas, Size size) {

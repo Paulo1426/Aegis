@@ -15,6 +15,19 @@ enum ShizukuStatus {
   granted,
 }
 
+/// Separa la salida del código `exit:N` que agrega [ShizukuService.run] y lanza
+/// si el comando falló. El plugin devuelve los errores como texto normal: sin
+/// esto todo parece éxito.
+String parseShellOutput(String? raw) {
+  final text = raw ?? '';
+  final match = RegExp(r'exit:(\d+)\s*$').firstMatch(text);
+  final output = text.substring(0, match?.start ?? text.length).trim();
+  if (match?.group(1) != '0') {
+    throw Exception(output.isEmpty ? 'El comando falló en Shizuku.' : output);
+  }
+  return output;
+}
+
 /// Envuelve shizuku_api_plugin: ping -> checkPermission -> requestPermission
 /// -> runCommand, en ese orden, como exige el plugin.
 class ShizukuService {
@@ -39,13 +52,14 @@ class ShizukuService {
 
   /// Ejecuta [command] con privilegio shell de Shizuku. Llamar solo cuando
   /// [checkStatus] ya dio `granted` — si no, lanza [StateError].
-  Future<String?> run(String command) async {
+  /// Lanza [Exception] si el comando termina con error.
+  Future<String> run(String command) async {
     final granted = await _api.checkPermission() ?? false;
     if (!granted) {
       throw StateError(
         'Shizuku sin permiso: llama checkStatus()/requestPermission() antes de run().',
       );
     }
-    return _api.runCommand(command);
+    return parseShellOutput(await _api.runCommand('$command; echo "exit:\$?"'));
   }
 }

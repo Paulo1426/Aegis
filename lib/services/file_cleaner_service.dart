@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:crypto/crypto.dart';
 import 'package:photo_manager/photo_manager.dart';
 
@@ -20,11 +22,23 @@ class CleanResult {
 /// todos los archivos, con revisión especial de Play Store) o el shell de
 /// Shizuku (`find`/`rm`), ninguno implementado todavía. Documentado también
 /// en ESPECIFICACION.md.
+/// Resultado a partir de cuántos archivos confirmó el sistema: si el usuario
+/// cancela el diálogo de Android, la lista llega vacía.
+CleanResult deleteResult(int affected, int requested, {required bool toTrash}) {
+  if (affected == 0) {
+    return const CleanResult(
+      CleanOutcome.error,
+      'Cancelado: no se borró nada.',
+    );
+  }
+  return CleanResult(
+    CleanOutcome.done,
+    '$affected de $requested archivo(s) ${toTrash ? 'movidos a la papelera' : 'borrados'}.',
+  );
+}
+
 class FileCleanerService {
-  /// shortcut: tope de 2000 assets más recientes por corrida, para no
-  /// bloquear la UI resolviendo fileSize (una llamada async por archivo)
-  /// en una galería de decenas de miles de fotos. Subir si hace falta.
-  static const _maxAssets = 2000;
+  static const _pageSize = 500;
 
   Future<PermissionState> requestPermission() =>
       PhotoManager.requestPermissionExtend();
@@ -34,21 +48,32 @@ class FileCleanerService {
     return state.isAuth || state.hasAccess;
   }
 
-  /// Carga hasta [_maxAssets] fotos/videos con su tamaño ya resuelto.
-  Future<List<CleanableFile>> loadAll() async {
+  /// Carga todas las fotos/videos con su tamaño ya resuelto, por páginas para
+  /// poder informar el avance.
+  Future<List<CleanableFile>> loadAll({
+    void Function(int done, int total)? onProgress,
+  }) async {
     final count = await PhotoManager.getAssetCount();
-    final assets = await PhotoManager.getAssetListRange(
-      start: 0,
-      end: count > _maxAssets ? _maxAssets : count,
-    );
     final files = <CleanableFile>[];
-    for (final asset in assets) {
-      final size = await asset.fileSize;
-      files.add(CleanableFile(
-        asset: asset,
-        sizeBytes: size,
-        date: asset.createDateTime,
-      ));
+    for (var start = 0; start < count; start += _pageSize) {
+      final assets = await PhotoManager.getAssetListRange(
+        start: start,
+        end: min(start + _pageSize, count),
+      );
+      for (final asset in assets) {
+        try {
+          files.add(
+            CleanableFile(
+              asset: asset,
+              sizeBytes: await asset.fileSize,
+              date: asset.createDateTime,
+            ),
+          );
+        } catch (_) {
+          // Un archivo ilegible no debe impedir ver los demás.
+        }
+      }
+      onProgress?.call(min(start + _pageSize, count), count);
     }
     return files;
   }
@@ -62,8 +87,10 @@ class FileCleanerService {
   }
 
   /// Archivos de más de [thresholdMb] MB (default 50).
-  List<CleanableFile> largerThan(List<CleanableFile> files,
-      {double thresholdMb = 50}) {
+  List<CleanableFile> largerThan(
+    List<CleanableFile> files, {
+    double thresholdMb = 50,
+  }) {
     return files.where((f) => f.sizeMb >= thresholdMb).toList()
       ..sort((a, b) => b.sizeBytes.compareTo(a.sizeBytes));
   }
@@ -85,10 +112,15 @@ class FileCleanerService {
       if (group.length < 2) continue;
       final byHash = <String, List<CleanableFile>>{};
       for (final f in group) {
-        final file = await f.asset.file;
-        if (file == null) continue;
-        final hash = md5.convert(await file.readAsBytes()).toString();
-        byHash.putIfAbsent(hash, () => []).add(f);
+        try {
+          final file = await f.asset.file;
+          if (file == null) continue;
+          // Por partes: un video de varios GB no entra en memoria.
+          final hash = (await md5.bind(file.openRead()).first).toString();
+          byHash.putIfAbsent(hash, () => []).add(f);
+        } catch (_) {
+          // Ilegible: no se puede asegurar que sea duplicado, se conserva.
+        }
       }
       for (final dupGroup in byHash.values) {
         if (dupGroup.length < 2) continue;
@@ -112,19 +144,18 @@ class FileCleanerService {
     }
     if (!await hasPermission()) {
       return const CleanResult(
-          CleanOutcome.needsPermission, 'Falta permiso de fotos/video.');
+        CleanOutcome.needsPermission,
+        'Falta permiso de fotos/video.',
+      );
     }
     final assets = selected.map((f) => f.asset).toList();
     try {
-      if (toTrash) {
-        await PhotoManager.editor.android.moveToTrash(assets);
-        return CleanResult(CleanOutcome.done,
-            '${assets.length} archivo(s) movidos a la papelera.');
-      }
-      final deletedIds =
-          await PhotoManager.editor.deleteWithIds(assets.map((a) => a.id).toList());
-      return CleanResult(CleanOutcome.done,
-          '${deletedIds.length} de ${assets.length} archivo(s) borrados.');
+      final affected = toTrash
+          ? await PhotoManager.editor.android.moveToTrash(assets)
+          : await PhotoManager.editor.deleteWithIds(
+              assets.map((a) => a.id).toList(),
+            );
+      return deleteResult(affected.length, assets.length, toTrash: toTrash);
     } catch (e) {
       return CleanResult(CleanOutcome.error, 'Falló: $e');
     }

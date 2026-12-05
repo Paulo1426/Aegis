@@ -45,7 +45,7 @@ dependencies:
   dart_ping: ^9.0.1
 
   # Optimizador: ejecutar comandos privilegiados vía Shizuku (sin root),
-  # y listar/desinstalar/abrir ajustes de apps instaladas.
+  # y listar/abrir ajustes de apps instaladas.
   shizuku_api_plugin: ^1.0.4
   installed_apps: ^2.2.1
 

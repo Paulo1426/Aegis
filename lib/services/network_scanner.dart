@@ -2,6 +2,7 @@ import 'package:dart_ping/dart_ping.dart';
 import 'package:network_info_plus/network_info_plus.dart';
 
 import '../models/device.dart';
+import 'name_resolver.dart';
 
 /// Ping sweep de la subred WiFi local. Ver ESPECIFICACION.md, Módulo 1.
 class NetworkScanner {
@@ -11,10 +12,9 @@ class NetworkScanner {
   /// ubicación (Android exige ACCESS_FINE_LOCATION para esto desde API 29).
   Future<String?> ownIp() => _info.getWifiIP();
 
-  /// shortcut: asume máscara /24 (la de casi toda red doméstica) y barre
-  /// las 254 IPs del último octeto. Si la red real usa otra máscara, el
-  /// barrido queda mal dimensionado; para soportarlo habría que leer
-  /// getWifiSubmask() y hacer la aritmética de subred completa.
+  /// shortcut: barre solo el bloque /24 propio (254 IPs), sea cual sea la
+  /// máscara. En redes grandes (universidad, empresa) no se ven los demás
+  /// bloques; es a propósito, para no barrer miles de equipos ajenos.
   List<String> hostsForSubnet(String ownIp) {
     final parts = ownIp.split('.');
     if (parts.length != 4) return const [];
@@ -29,7 +29,11 @@ class NetworkScanner {
     PingResponse? response;
     try {
       await for (final data in ping.stream) {
-        if (data.response != null) response = data.response;
+        // Los timeouts también traen `response`: sin mirar `error` contarían
+        // como equipo encendido.
+        if (data.error == null && data.response != null) {
+          response = data.response;
+        }
       }
     } catch (_) {
       // Host sin respuesta, binario ping ausente, o permiso de red denegado:
@@ -38,7 +42,11 @@ class NetworkScanner {
     final now = DateTime.now();
     if (response == null) {
       return Device(
-          ip: ip, reachable: false, osGuess: OsGuess.unknown, lastSeen: now);
+        ip: ip,
+        reachable: false,
+        osGuess: OsGuess.unknown,
+        lastSeen: now,
+      );
     }
     return Device(
       ip: ip,
@@ -52,16 +60,25 @@ class NetworkScanner {
 
   /// Barre toda la subred en tandas de [concurrency] pings simultáneos
   /// (cada ping es un proceso del sistema; sin tope se dispararían 254 a
-  /// la vez). Emite solo los hosts que respondieron.
+  /// la vez). Emite solo los hosts que respondieron, con su nombre si lo dan.
   Stream<Device> scan({int concurrency = 24, int timeoutSeconds = 1}) async* {
     final ip = await ownIp();
-    if (ip == null) return;
+    if (ip == null) throw 'Sin IP de WiFi: conéctate a una red WiFi.';
+    final gateway = await _info.getWifiGatewayIP();
     final hosts = hostsForSubnet(ip);
+
+    Future<Device> probe(String host) async {
+      final device = await pingHost(host, timeoutSeconds: timeoutSeconds);
+      if (!device.reachable) return device;
+      if (host == ip) return device.named('Este teléfono');
+      final name = await resolveName(host);
+      if (host != gateway) return device.named(name);
+      return device.named(name == null ? 'Router' : 'Router · $name');
+    }
+
     for (var i = 0; i < hosts.length; i += concurrency) {
       final batch = hosts.skip(i).take(concurrency);
-      final results = await Future.wait(
-        batch.map((h) => pingHost(h, timeoutSeconds: timeoutSeconds)),
-      );
+      final results = await Future.wait(batch.map(probe));
       for (final device in results) {
         if (device.reachable) yield device;
       }

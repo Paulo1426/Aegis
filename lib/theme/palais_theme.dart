@@ -45,7 +45,8 @@ class PalaisTheme {
         error: burntOrange,
         onError: pureWhite,
       ),
-      scaffoldBackgroundColor: creamPaper,
+      // Transparente: el fondo líquido de cada pantalla se ve detrás.
+      scaffoldBackgroundColor: Colors.transparent,
     );
 
     return base.copyWith(
@@ -53,32 +54,35 @@ class PalaisTheme {
           .apply(bodyColor: inkBlack, displayColor: deepIndigo)
           .copyWith(
             headlineLarge: _condensedDisplay.copyWith(
-                fontSize: 32, letterSpacing: 1.4, height: 0.95),
+              fontSize: 32,
+              letterSpacing: 1.4,
+              height: 0.95,
+            ),
             headlineMedium: _condensedDisplay.copyWith(
-                fontSize: 24, letterSpacing: 1.2, height: 1.0),
+              fontSize: 24,
+              letterSpacing: 1.2,
+              height: 1.0,
+            ),
             titleLarge: _condensedDisplay.copyWith(
-                fontSize: 20, letterSpacing: 1.0, height: 1.1),
+              fontSize: 20,
+              letterSpacing: 1.0,
+              height: 1.1,
+            ),
             labelLarge: const TextStyle(
-                letterSpacing: 1.8,
-                fontWeight: FontWeight.w600,
-                color: deepIndigo),
+              letterSpacing: 1.8,
+              fontWeight: FontWeight.w600,
+              color: deepIndigo,
+            ),
           ),
       appBarTheme: AppBarTheme(
-        backgroundColor: creamPaper,
+        backgroundColor: Colors.transparent,
         foregroundColor: deepIndigo,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle:
-            _condensedDisplay.copyWith(fontSize: 22, letterSpacing: 1.2),
-      ),
-      cardTheme: CardThemeData(
-        color: pureWhite,
-        elevation: 0,
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: const BorderSide(color: inkBlack, width: 1),
+        titleTextStyle: _condensedDisplay.copyWith(
+          fontSize: 22,
+          letterSpacing: 1.2,
         ),
       ),
       listTileTheme: const ListTileThemeData(textColor: inkBlack),
@@ -87,12 +91,14 @@ class PalaisTheme {
           backgroundColor: deepIndigo,
           foregroundColor: pureWhite,
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(32),
+          ),
           textStyle: const TextStyle(
-              letterSpacing: 1.5,
-              fontWeight: FontWeight.w600,
-              fontSize: 13),
+            letterSpacing: 1.5,
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -100,8 +106,9 @@ class PalaisTheme {
           foregroundColor: burntOrange,
           side: const BorderSide(color: burntOrange, width: 2),
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(32),
+          ),
           textStyle: const TextStyle(letterSpacing: 1.5, fontSize: 13),
         ),
       ),
@@ -138,8 +145,7 @@ class PalaisTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor: deepIndigo,
         contentTextStyle: const TextStyle(color: pureWhite),
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
   }

@@ -4,6 +4,8 @@ import '../theme/palais_theme.dart';
 import 'device_list_screen.dart';
 import 'file_cleaner_screen.dart';
 import 'optimizer_screen.dart';
+import '../widgets/liquid_glass/liquid_background.dart';
+import '../widgets/liquid_glass/liquid_glass_card.dart';
 
 /// Punto de entrada: elegir entre los dos módulos del proyecto.
 class HomeMenuScreen extends StatelessWidget {
@@ -11,56 +13,58 @@ class HomeMenuScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-          children: [
-            Text(
-              'PROYECTO',
-              style: TextStyle(
-                letterSpacing: 4,
-                fontWeight: FontWeight.w600,
-                color: PalaisTheme.burntOrange,
-                fontSize: 13,
+    return LiquidBackground(
+      child: Scaffold(
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+            children: [
+              Text(
+                'PROYECTO',
+                style: TextStyle(
+                  letterSpacing: 4,
+                  fontWeight: FontWeight.w600,
+                  color: PalaisTheme.burntOrange,
+                  fontSize: 13,
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text('AEGIS', style: Theme.of(context).textTheme.headlineLarge),
-            const SizedBox(height: 32),
-            _ModuleCard(
-              icon: Icons.wifi_find,
-              blobColor: PalaisTheme.skyBlue,
-              title: 'ESCANEO DE RED',
-              subtitle:
-                  'Barre tu WiFi doméstica: IP, estado y SO estimado de cada equipo conectado.',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DeviceListScreen()),
+              const SizedBox(height: 4),
+              Text('AEGIS', style: Theme.of(context).textTheme.headlineLarge),
+              const SizedBox(height: 32),
+              _ModuleCard(
+                icon: Icons.wifi_find,
+                blobColor: PalaisTheme.skyBlue,
+                title: 'ESCANEO DE RED',
+                subtitle:
+                    'Barre la WiFi actual: nombre, IP y SO estimado de cada equipo conectado.',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const DeviceListScreen()),
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            _ModuleCard(
-              icon: Icons.speed,
-              blobColor: PalaisTheme.honeyGold,
-              title: 'OPTIMIZADOR',
-              subtitle:
-                  'RAM, caché, ahorro de energía por niveles y desinstalar apps.',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const OptimizerScreen()),
+              const SizedBox(height: 16),
+              _ModuleCard(
+                icon: Icons.speed,
+                blobColor: PalaisTheme.honeyGold,
+                title: 'OPTIMIZADOR',
+                subtitle:
+                    'RAM, caché, ahorro de energía por niveles y desactivar apps.',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const OptimizerScreen()),
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            _ModuleCard(
-              icon: Icons.cleaning_services,
-              blobColor: PalaisTheme.mintSage,
-              title: 'LIMPIADOR DE ARCHIVOS',
-              subtitle:
-                  'Fotos/videos antiguos, duplicados o grandes: elegí y borrá o mandá a papelera.',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const FileCleanerScreen()),
+              const SizedBox(height: 16),
+              _ModuleCard(
+                icon: Icons.cleaning_services,
+                blobColor: PalaisTheme.mintSage,
+                title: 'LIMPIADOR DE ARCHIVOS',
+                subtitle:
+                    'Fotos/videos antiguos, duplicados o grandes: elegí y borrá o mandá a papelera.',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const FileCleanerScreen()),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -84,8 +88,8 @@ class _ModuleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return LiquidGlassCard(
+      tintColor: blobColor,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -108,11 +112,12 @@ class _ModuleCard extends StatelessWidget {
                   children: [
                     Text(title, style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 4),
-                    Text(subtitle,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(color: PalaisTheme.inkBlack)),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: PalaisTheme.inkBlack,
+                      ),
+                    ),
                   ],
                 ),
               ),

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../animations/transicion_activa.dart';
 import '../../theme.dart';
 import '../../theme/liquid_glass_theme.dart';
+import '../../theme/palais_theme.dart';
 
 /// Tarjeta de vidrio líquido: desenfoca lo de atrás bajo un blanco
 /// translúcido con un tinte suave, borde de luz en degradado, brillo interior
@@ -37,7 +38,7 @@ class LiquidGlassCard extends StatelessWidget {
   final double borderRadius;
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? margin;
-  // Tinte de color muy suave (al 8 %); por defecto verde.
+  // Tinte de color muy suave; por defecto azul cielo.
   final Color? tintColor;
   // Borde sólido de color en vez del borde de luz (p. ej. elemento activo).
   final Color? borderColor;
@@ -50,7 +51,7 @@ class LiquidGlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final forma = BorderRadius.circular(borderRadius);
     final tinte = tintColor == null
-        ? LiquidGlass.verdeGlassBase
+        ? PalaisTheme.skyBlue.withValues(alpha: 0.08)
         : tintColor!.withValues(alpha: 0.12);
     final paleta = context.paleta;
     final relleno = Color.alphaBlend(
@@ -78,7 +79,11 @@ class LiquidGlassCard extends StatelessWidget {
             degradado: borderGradient,
             giro: giroBorde,
           ),
-          child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+          // Material propio: sin él, el relleno tapa el ripple de los ListTile.
+          child: Material(
+            type: MaterialType.transparency,
+            child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+          ),
         ),
       ),
     );
