@@ -153,14 +153,18 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
     }
   }
 
-  /// Confirma y devuelve el cierre de las apps marcadas.
+  /// Confirma y devuelve el cierre de las apps marcadas, o de todas las
+  /// abiertas si no se marcó ninguna.
   Future<Work?> _freeRam() async {
-    if (_selected.isEmpty) {
-      _toast('Marca las apps que quieres cerrar.');
+    final packages = _selected.isEmpty
+        ? _apps.where(_listed).map((a) => a.packageName).toList()
+        : _selected.toList();
+    if (packages.isEmpty) {
+      _toast('No hay apps abiertas para cerrar.');
       return null;
     }
     if (!await _confirmAccessible(
-      'Cerrar ${_selected.length} app(s)',
+      'Cerrar ${packages.length} app(s)',
       'Se abrirá Ajustes varias veces. No toques la pantalla mientras '
           'trabaja. Para detenerlo, pulsa Inicio.\n\nUna app cerrada así '
           'deja de avisar (mensajes, alarmas) hasta que la vuelvas a abrir.',
@@ -168,7 +172,6 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
     )) {
       return null;
     }
-    final packages = _selected.toList();
     return () => _run(() async {
       final count = await _actions.forceStop(packages);
       return (
@@ -333,8 +336,8 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: Text(switch (_tab) {
             _ram =>
-              'Marca las apps que quieres cerrar. Salen de la lista hasta que '
-                  'vuelvan a abrirse.',
+              'Cierra todas de un toque, o marca solo las que quieras. Salen '
+                  'de la lista hasta que vuelvan a abrirse.',
             _cache => 'Apps con más de 1 MB de caché y su parte del total',
             _ => 'Últimas 6 horas, estimado según el tiempo en pantalla',
           }, textAlign: TextAlign.center),
@@ -443,7 +446,7 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
       _ram => DeleteButton(
         key: const ValueKey(_ram),
         label: _selected.isEmpty
-            ? 'Liberar RAM'
+            ? 'Liberar RAM (todas)'
             : 'Liberar RAM (${_selected.length})',
         color: _colors[_ram],
         prepare: _busy ? null : _freeRam,
