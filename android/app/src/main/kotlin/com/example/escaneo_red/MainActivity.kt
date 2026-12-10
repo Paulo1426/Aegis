@@ -1,10 +1,14 @@
 package com.example.escaneo_red
 
 import android.app.ActivityManager
+import android.app.AppOpsManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.app.usage.StorageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.Process
@@ -32,16 +36,32 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     // En otro hilo: sumar la cache de todas las apps puede tardar.
-                    "usage" -> thread {
-                        try {
-                            val usage = readUsage()
-                            runOnUiThread { result.success(usage) }
-                        } catch (e: Exception) {
-                            runOnUiThread { result.error("usage", e.message, null) }
+                    "usage" -> background(result) { readUsage() }
+                    "storage" -> background(result) {
+                        readUsage() + ("breakdown" to readBreakdown())
+                    }
+                    "appCaches" -> {
+                        val packages = call.argument<List<String>>("packages").orEmpty()
+                        background(result) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && hasUsageAccess()) {
+                                cacheSizes(packages.filter { it != packageName })
+                            } else {
+                                null
+                            }
                         }
+                    }
+                    "usageEvents" -> {
+                        val since = call.argument<Long>("since")!!
+                        background(result) { readUsageEvents(since) }
                     }
                     "openUsageAccess" -> try {
                         startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                        result.success(null)
+                    } catch (e: Exception) {
+                        result.error("settings", e.message, null)
+                    }
+                    "openBatterySaver" -> try {
+                        startActivity(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
                         result.success(null)
                     } catch (e: Exception) {
                         result.error("settings", e.message, null)
@@ -62,15 +82,112 @@ class MainActivity : FlutterActivity() {
                                 if (service == null) {
                                     result.error("accessibility", "Servicio desactivado", null)
                                 } else {
-                                    if (targets.isNotEmpty()) service.start(targets)
+                                    if (targets.isNotEmpty()) service.start(targets, false)
                                     result.success(targets.size)
                                 }
                             }
                         }
                     }
+                    "runningApps" -> {
+                        val packages = call.argument<List<String>>("packages").orEmpty()
+                        background(result) { stoppable(packages) }
+                    }
+                    "forceStop" -> {
+                        val packages = call.argument<List<String>>("packages").orEmpty()
+                        val service = CacheCleanerService.instance
+                        if (service == null) {
+                            result.error("accessibility", "Servicio desactivado", null)
+                        } else {
+                            val targets = stoppable(packages)
+                            if (targets.isNotEmpty()) service.start(targets, true)
+                            result.success(targets.size)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    // Apps abiertas (no detenidas) que se pueden cerrar sin romper el equipo:
+    // fuera la propia, Ajustes, la interfaz, Play Services, teclado e inicio.
+    private fun stoppable(packages: List<String>): List<String> {
+        val keyboard = Settings.Secure
+            .getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+            ?.substringBefore('/')
+        val launcher = packageManager.resolveActivity(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+            PackageManager.MATCH_DEFAULT_ONLY,
+        )?.activityInfo?.packageName
+        val essential = setOf(
+            packageName,
+            "com.android.settings",
+            "com.android.systemui",
+            "com.google.android.gms",
+            keyboard,
+            launcher,
+        )
+        return packages.filter { it !in essential && !isStopped(it) }
+    }
+
+    private fun background(result: MethodChannel.Result, read: () -> Any?) {
+        thread {
+            try {
+                val value = read()
+                runOnUiThread { result.success(value) }
+            } catch (e: Exception) {
+                runOnUiThread { result.error("native", e.message, null) }
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun hasUsageAccess() =
+        getSystemService(AppOpsManager::class.java).checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            Process.myUid(),
+            packageName,
+        ) == AppOpsManager.MODE_ALLOWED
+
+    // Bytes por tipo de contenido; null sin "Acceso a datos de uso".
+    private fun readBreakdown(): Map<String, Long>? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !hasUsageAccess()) return null
+        val stats = getSystemService(StorageStatsManager::class.java)
+        val user = Process.myUserHandle()
+        val apps = stats.queryStatsForUser(StorageManager.UUID_DEFAULT, user)
+        val files = stats.queryExternalStatsForUser(StorageManager.UUID_DEFAULT, user)
+        // Los archivos propios de las apps ya van dentro de "apps".
+        val appFiles = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) files.appBytes else 0L
+        return mapOf(
+            "apps" to apps.appBytes + apps.dataBytes,
+            "videos" to files.videoBytes,
+            "images" to files.imageBytes,
+            "audio" to files.audioBytes,
+            "documents" to files.totalBytes - files.videoBytes - files.imageBytes -
+                files.audioBytes - appFiles,
+        )
+    }
+
+    // Entradas y salidas de primer plano desde [since]; null sin permiso.
+    private fun readUsageEvents(since: Long): List<List<Any>>? {
+        if (!hasUsageAccess()) return null
+        val events = getSystemService(UsageStatsManager::class.java)
+            .queryEvents(since, System.currentTimeMillis())
+        val event = UsageEvents.Event()
+        val out = ArrayList<List<Any>>()
+        while (events.getNextEvent(event)) {
+            // 1 = a primer plano, 2 = sale de el, 26 = apagado del equipo.
+            if (event.eventType == 1 || event.eventType == 2 || event.eventType == 26) {
+                out.add(
+                    listOf<Any>(
+                        event.packageName,
+                        event.className ?: "",
+                        event.eventType,
+                        event.timeStamp,
+                    ),
+                )
+            }
+        }
+        return out
     }
 
     private fun activityManager() =
@@ -80,22 +197,28 @@ class MainActivity : FlutterActivity() {
     // de mayor a menor; sin el, las visita todas.
     private fun withCache(packages: List<String>): List<String> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return packages
-        val stats = getSystemService(StorageStatsManager::class.java)
         return try {
-            packages.map { pkg ->
-                val size = try {
-                    stats.queryStatsForPackage(
-                        StorageManager.UUID_DEFAULT,
-                        pkg,
-                        Process.myUserHandle(),
-                    ).cacheBytes
-                } catch (e: PackageManager.NameNotFoundException) {
-                    0L
-                }
-                pkg to size
-            }.filter { it.second > 1_000_000 }.sortedByDescending { it.second }.map { it.first }
+            cacheSizes(packages).filter { it.value > 1_000_000 }.entries
+                .sortedByDescending { it.value }.map { it.key }
         } catch (e: Exception) {
             packages
+        }
+    }
+
+    // Lanza SecurityException sin "Acceso a datos de uso".
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
+    private fun cacheSizes(packages: List<String>): Map<String, Long> {
+        val stats = getSystemService(StorageStatsManager::class.java)
+        return packages.associateWith { pkg ->
+            try {
+                stats.queryStatsForPackage(
+                    StorageManager.UUID_DEFAULT,
+                    pkg,
+                    Process.myUserHandle(),
+                ).cacheBytes
+            } catch (e: PackageManager.NameNotFoundException) {
+                0L
+            }
         }
     }
 
@@ -129,6 +252,9 @@ class MainActivity : FlutterActivity() {
             "storageFree" to disk.availableBytes,
             "cache" to cache,
             "cacheSupported" to cacheSupported,
+            "canCloseApps" to (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE),
+            "battery" to getSystemService(BatteryManager::class.java)
+                .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
         )
     }
 }

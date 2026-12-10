@@ -1,17 +1,29 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:installed_apps/installed_apps.dart';
 
+import '../services/battery_usage.dart';
 import '../services/device_usage.dart';
 import '../services/optimizer_actions.dart';
-import '../services/shizuku_service.dart';
-import '../widgets/shizuku_banner.dart';
-import '../widgets/usage_card.dart';
-import 'power_saving_screen.dart';
+import '../theme/palais_theme.dart';
 import '../widgets/liquid_glass/liquid_background.dart';
+import '../widgets/liquid_glass/liquid_glass_bottom_nav.dart';
 import '../widgets/liquid_glass/liquid_glass_card.dart';
+import '../widgets/usage_card.dart';
 
-/// Pantalla del Módulo 2 (ver ESPECIFICACION.md). Primera versión: lista de
-/// apps instaladas, estado de Shizuku, liberar RAM, vaciar caché, desactivar apps.
+// Posiciones en la barra de abajo.
+const _ram = 0, _cache = 1, _battery = 2;
+
+// Color de la gota en cada pestaña; sus botones usan el mismo.
+const _colors = [
+  PalaisTheme.deepIndigo,
+  PalaisTheme.burntOrange,
+  Color(0xFF2E7D46),
+];
+
+/// Módulo 2 (ver ESPECIFICACION.md): RAM, caché y batería, elegidas en la barra
+/// de abajo. El gráfico y los botones quedan fijos; solo se desliza la lista.
 class OptimizerScreen extends StatefulWidget {
   const OptimizerScreen({super.key});
 
@@ -20,16 +32,25 @@ class OptimizerScreen extends StatefulWidget {
 }
 
 class _OptimizerScreenState extends State<OptimizerScreen> {
-  final _actions = OptimizerActions(ShizukuService());
+  final _actions = const OptimizerActions();
 
-  ShizukuStatus _status = ShizukuStatus.notRunning;
+  int _tab = _ram;
   List<AppInfo> _apps = const [];
-  Set<String> _disabled = const {};
   DeviceUsage? _usage;
+  // Apps abiertas, y las marcadas para cerrar.
+  Set<String> _running = const {};
+  final Set<String> _selected = {};
+  // Una carga vieja que termina tarde no pisa a la nueva.
+  int _loadId = 0;
+  // Por paquete; null sin "Acceso a datos de uso".
+  Map<String, int>? _cacheByApp;
+  Map<String, int>? _times;
+  PowerSavingLevel _level = PowerSavingLevel.partial;
   bool _loading = true;
+  bool _reading = true;
   bool _busy = false;
 
-  // Al volver de Shizuku o de Ajustes, refresca la lista.
+  // Al volver de Ajustes, refresca todo.
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -45,62 +66,50 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
     super.dispose();
   }
 
-  Future<void> _loadUsage() async {
-    try {
-      final usage = await loadDeviceUsage();
-      if (mounted) setState(() => _usage = usage);
-    } catch (e) {
-      _toast('No se pudo leer el uso del equipo: $e');
-    }
-  }
-
-  Future<void> _allowCache() async {
-    try {
-      await openUsageAccess();
-    } catch (e) {
-      _toast('Abre Ajustes > Acceso a datos de uso y activa esta app.');
-    }
-  }
-
   Future<void> _load() async {
-    _loadUsage();
-    final status = await _actions.shizukuStatus();
+    final id = ++_loadId;
     // excludeSystemApps:false para no perder Maps/YouTube/Mensajes (son
     // "system" en muchos equipos); excludeNonLaunchableApps:true (default)
     // para no listar componentes internos sin ícono (navbar, accesibilidad,
     // etc.) que no son bloatware real — se vieron en una prueba en celular.
-    final apps = await InstalledApps.getInstalledApps(excludeSystemApps: false);
-    var disabled = <String>{};
-    if (status == ShizukuStatus.granted) {
-      try {
-        disabled = await _actions.disabledPackages();
-        // Una app desactivada deja de ser "lanzable" y saldría de la lista:
-        // se pide aparte para poder reactivarla.
-        final listed = apps.map((a) => a.packageName).toSet();
-        apps.addAll(
-          await InstalledApps.getInstalledApps(
-            excludeSystemApps: false,
-            excludeNonLaunchableApps: false,
-            packageNames: disabled.difference(listed).toList(),
-          ),
-        );
-      } catch (e) {
-        _toast('No se pudo leer las apps desactivadas: $e');
-      }
-    }
-    // Desactivadas primero, para encontrarlas y reactivarlas.
-    int rank(AppInfo a) => disabled.contains(a.packageName) ? 0 : 1;
-    apps.sort((a, b) {
-      final byState = rank(a) - rank(b);
-      return byState != 0 ? byState : a.name.compareTo(b.name);
-    });
-    if (!mounted) return;
+    final apps = await InstalledApps.getInstalledApps(
+      excludeSystemApps: false,
+      withIcon: true,
+    );
+    if (!mounted || id != _loadId) return;
     setState(() {
-      _status = status;
-      _disabled = disabled;
       _apps = apps;
       _loading = false;
+      _reading = true;
     });
+    final packages = apps.map((a) => a.packageName).toList();
+    await Future.wait([
+      _read('el uso del equipo', loadDeviceUsage, (v) => _usage = v),
+      _read('las apps abiertas', () => loadRunningApps(packages), (v) {
+        _running = v;
+        _selected.retainAll(v);
+      }),
+      _read(
+        'la caché por app',
+        () => loadAppCaches(packages),
+        (v) => _cacheByApp = v,
+      ),
+      _read('el consumo', loadForegroundTimes, (v) => _times = v),
+    ]);
+    if (mounted && id == _loadId) setState(() => _reading = false);
+  }
+
+  Future<void> _read<T>(
+    String what,
+    Future<T> Function() load,
+    void Function(T value) save,
+  ) async {
+    try {
+      final value = await load();
+      if (mounted) setState(() => save(value));
+    } catch (e) {
+      _toast('No se pudo leer $what: $e');
+    }
   }
 
   void _toast(String msg) {
@@ -108,14 +117,11 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  Future<void> _run(Future<OptimizerResult> Function() action) async {
+  /// Ejecuta [action] y muestra lo que devuelve.
+  Future<void> _run(Future<String> Function() action) async {
     setState(() => _busy = true);
     try {
-      final result = await action();
-      _toast(result.message);
-      if (result.outcome == OptimizerOutcome.needsShizuku) {
-        _toast('Activa Shizuku arriba para esta función.');
-      }
+      _toast(await action());
     } catch (e) {
       _toast('Falló: $e');
     } finally {
@@ -126,40 +132,50 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
     }
   }
 
-  /// Pide el permiso de Shizuku si falta y recién ahí cambia el estado.
-  Future<void> _setEnabled(AppInfo app, bool enabled) async {
-    var status = await _actions.shizukuStatus();
-    if (status == ShizukuStatus.denied) {
-      status = await _actions.shizuku.requestPermission();
+  /// Fuerza la detención de las apps marcadas.
+  Future<void> _freeRam() async {
+    if (_selected.isEmpty) {
+      _toast('Marca las apps que quieres cerrar.');
+      return;
     }
-    if (!mounted) return;
-    setState(() => _status = status);
-    if (status != ShizukuStatus.granted) {
-      final openSettings = await _ask(
-        'Faltan permisos',
-        'Para desactivar apps desde aquí:\n'
-            '1. Instala la app Shizuku.\n'
-            '2. Activa las opciones de desarrollador y la depuración inalámbrica.\n'
-            '3. Inicia el servicio dentro de Shizuku.\n'
-            '4. Vuelve y autoriza a esta app.\n\n'
-            'Sin Shizuku puedes intentarlo en la ficha de la app: Android solo '
-            'ofrece "Desactivar" en apps preinstaladas.',
-        'Abrir ficha',
+    try {
+      if (!await _accessibilityReady()) return;
+      if (!await _ask(
+        'Cerrar ${_selected.length} app(s)',
+        'Se abrirá Ajustes varias veces. No toques la pantalla mientras '
+            'trabaja. Para detenerlo, pulsa Inicio.\n\nUna app cerrada así '
+            'deja de avisar (mensajes, alarmas) hasta que la vuelvas a abrir.',
+        'Cerrar',
+      )) {
+        return;
+      }
+      if (!mounted) return;
+      await _run(() async {
+        final count = await _actions.forceStop(_selected.toList());
+        return 'Cerrando $count app(s)…';
+      });
+    } catch (e) {
+      _toast('Falló: $e');
+    }
+  }
+
+  /// Apps usadas en las últimas 6 h que el nivel elegido no deja libres.
+  bool _shouldRestrict(AppInfo app) =>
+      (_times?[app.packageName] ?? 0) > 0 &&
+      !_level.exemptCategories.contains(app.category);
+
+  Future<String> _applySaving() async {
+    if (_level != PowerSavingLevel.off &&
+        (await loadDeviceUsage()).canCloseApps) {
+      await _actions.closeBackgroundApps(
+        _apps.where(_shouldRestrict).map((a) => a.packageName).toList(),
       );
-      if (openSettings) _actions.openAppInfo(app.packageName);
-      return;
     }
-    if (!enabled &&
-        !await _ask(
-          '¿Desactivar ${app.name}?',
-          '${app.packageName}\n\nDejará de funcionar hasta que la actives de '
-              'nuevo. No se borran sus datos.',
-          'Desactivar',
-        )) {
-      return;
-    }
-    if (!mounted) return;
-    await _run(() => _actions.setAppEnabled(app.packageName, enabled: enabled));
+    await _actions.openBatterySaver();
+    return _level == PowerSavingLevel.off
+        ? 'Desactiva "Ahorro de batería" en Ajustes.'
+        : 'Activa "Ahorro de batería" en Ajustes. En la lista están marcadas '
+              'las apps que conviene restringir.';
   }
 
   Future<bool> _ask(String title, String message, String action) async {
@@ -184,27 +200,27 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
     return answer ?? false;
   }
 
-  /// Con Shizuku vacía todo de una vez; sin él usa accesibilidad, app por app.
+  /// Si el servicio de accesibilidad está apagado, ofrece activarlo.
+  Future<bool> _accessibilityReady() async {
+    if (await _actions.autoCleanReady()) return true;
+    if (await _ask(
+      'Activar accesibilidad',
+      'Para borrar caché o cerrar apps, activa "Aegis: limpieza" en Ajustes > '
+          'Accesibilidad (Apps instaladas).\n\n'
+          'Ese permiso deja a una app ver la pantalla y pulsar botones. Aquí '
+          'solo se usa en Ajustes, para "Borrar caché" y "Forzar detención" '
+          'cuando tú lo pides. Puedes desactivarlo al terminar.',
+      'Abrir accesibilidad',
+    )) {
+      await _actions.openAccessibilitySettings();
+    }
+    return false;
+  }
+
+  /// El servicio de accesibilidad borra la caché app por app.
   Future<void> _clearCaches() async {
     try {
-      if (await _actions.shizukuStatus() == ShizukuStatus.granted) {
-        await _run(_actions.clearAllCaches);
-        return;
-      }
-      if (!await _actions.autoCleanReady()) {
-        if (await _ask(
-          'Activar accesibilidad',
-          'Para borrar la caché sin Shizuku, activa "Aegis: borrar caché" en '
-              'Ajustes > Accesibilidad (Apps instaladas).\n\n'
-              'Ese permiso deja a una app ver la pantalla y pulsar botones. '
-              'Aquí solo se usa en Ajustes, para pulsar "Borrar caché" cuando '
-              'tú lo pides. Puedes desactivarlo al terminar.',
-          'Abrir accesibilidad',
-        )) {
-          await _actions.openAccessibilitySettings();
-        }
-        return;
-      }
+      if (!await _accessibilityReady()) return;
       if (!await _ask(
         'Borrar caché app por app',
         'Se abrirá Ajustes varias veces. No toques la pantalla mientras '
@@ -214,160 +230,280 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
         return;
       }
       if (!mounted) return;
-      await _run(
-        () =>
-            _actions.autoClearCaches(_apps.map((a) => a.packageName).toList()),
-      );
+      await _run(() async {
+        final count = await _actions.autoClearCaches(
+          _apps.map((a) => a.packageName).toList(),
+        );
+        return count == 0
+            ? 'Ninguna app tiene caché que valga la pena borrar.'
+            : 'Borrando la caché de $count app(s)…';
+      });
     } catch (e) {
       _toast('Falló: $e');
     }
   }
 
-  Future<void> _activateShizuku() async {
-    setState(() => _busy = true);
-    final status = await _actions.shizuku.requestPermission();
-    if (!mounted) return;
-    setState(() {
-      _status = status;
-      _busy = false;
+  /// Bytes de caché o tiempo en pantalla; Android no da la RAM de otras apps.
+  Map<String, int>? get _values => switch (_tab) {
+    _cache => _cacheByApp,
+    _battery => _times,
+    _ => null,
+  };
+
+  /// En RAM solo las abiertas; en caché solo las que tienen algo que borrar.
+  bool _listed(AppInfo app) => switch (_tab) {
+    _ram => _running.contains(app.packageName),
+    // 1 MB: el mismo mínimo que usa la limpieza (MainActivity.withCache).
+    _cache =>
+      _cacheByApp == null || (_cacheByApp![app.packageName] ?? 0) > 1000000,
+    _ => true,
+  };
+
+  List<AppInfo> _sortedApps() {
+    final values = _values;
+    return _apps.where(_listed).toList()..sort((a, b) {
+      final byValue =
+          (values?[b.packageName] ?? 0) - (values?[a.packageName] ?? 0);
+      return byValue != 0 ? byValue : a.name.compareTo(b.name);
     });
-    if (status == ShizukuStatus.notRunning) {
-      _toast(
-        'Shizuku no está corriendo: activa depuración inalámbrica y empareja Shizuku primero.',
+  }
+
+  Widget _chart(DeviceUsage usage) {
+    const gib = 1024 * 1024 * 1024;
+    // El almacenamiento se anuncia en GB decimales, como en la caja del equipo.
+    const gb = 1000 * 1000 * 1000;
+    return switch (_tab) {
+      _ram => UsageCard(
+        title: 'RAM',
+        total: usage.ramTotal,
+        format: (v) => '${(v / gib).toStringAsFixed(1)} GB',
+        parts: [
+          ('Usada', usage.ramUsed, PalaisTheme.deepIndigo),
+          ('Disponible', usage.ramAvailable, PalaisTheme.mintSage),
+        ],
+      ),
+      _cache => UsageCard(
+        title: 'Almacenamiento',
+        total: usage.storageTotal,
+        format: (v) => '${(v / gb).toStringAsFixed(1)} GB',
+        parts: [
+          ('Usado', usage.storageUsed, PalaisTheme.deepIndigo),
+          if (usage.cache != null)
+            ('Caché', usage.cacheShown, PalaisTheme.burntOrange),
+          ('Disponible', usage.storageFree, PalaisTheme.mintSage),
+        ],
+      ),
+      _ => UsageCard(
+        title: 'Batería',
+        total: 100,
+        format: (v) => '$v %',
+        parts: [
+          ('Usada', 100 - usage.battery, PalaisTheme.deepIndigo),
+          ('Disponible', usage.battery, _colors[_battery]),
+        ],
+      ),
+    };
+  }
+
+  /// Parte fija de arriba: gráfico y qué significa la lista.
+  Widget _header() {
+    final usage = _usage;
+    return Column(
+      children: [
+        if (usage != null) _chart(usage),
+        if (_busy || _reading) const LinearProgressIndicator(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: Text(switch (_tab) {
+            _ram =>
+              'Marca las apps que quieres cerrar. Salen de la lista hasta que '
+                  'vuelvan a abrirse.',
+            _cache => 'Apps con más de 1 MB de caché y su parte del total',
+            _ => 'Últimas 6 horas, estimado según el tiempo en pantalla',
+          }, textAlign: TextAlign.center),
+        ),
+        if (_tab != _ram && !_reading && _values == null)
+          const TextButton(
+            onPressed: openUsageAccess,
+            child: Text('Permitir acceso a datos de uso'),
+          ),
+      ],
+    );
+  }
+
+  Widget _list() {
+    final apps = _sortedApps();
+    final values = _values;
+    final listed = apps.fold(
+      0,
+      (sum, a) => sum + (values?[a.packageName] ?? 0),
+    );
+    // El 100 %: la caché total del equipo o el tiempo en pantalla sumado.
+    final whole = _tab == _cache ? max(listed, _usage?.cache ?? 0) : listed;
+    if (apps.isEmpty && !_reading) {
+      return Center(
+        child: Text(switch (_tab) {
+          _ram => 'No hay apps abiertas.',
+          _cache => 'Ninguna app tiene caché por borrar.',
+          _ => 'No hay apps.',
+        }),
       );
     }
+    return ListView.builder(
+      // Cada pestaña empieza arriba.
+      key: ValueKey(_tab),
+      itemCount: apps.length,
+      itemBuilder: (context, i) {
+        final app = apps[i];
+        final share = whole > 0
+            ? (values?[app.packageName] ?? 0) * 100 / whole
+            : 0;
+        final icon = app.icon == null
+            ? const Icon(Icons.android, size: 40)
+            : Image.memory(
+                app.icon!,
+                width: 40,
+                height: 40,
+                gaplessPlayback: true,
+              );
+        return LiquidGlassCard(
+          blur: 0,
+          borderRadius: 16,
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: _tab == _ram
+              ? CheckboxListTile(
+                  secondary: icon,
+                  title: Text(app.name),
+                  activeColor: _colors[_ram],
+                  value: _selected.contains(app.packageName),
+                  onChanged: _busy
+                      ? null
+                      : (checked) => setState(
+                          () => checked!
+                              ? _selected.add(app.packageName)
+                              : _selected.remove(app.packageName),
+                        ),
+                )
+              : ListTile(
+                  leading: icon,
+                  title: Text(app.name),
+                  subtitle: _tab == _battery && _shouldRestrict(app)
+                      ? const Text('Conviene restringir')
+                      : null,
+                  trailing: Text(
+                    values == null
+                        ? '—'
+                        : share > 0 && share < 1
+                        ? '<1 %'
+                        : '${share.round()} %',
+                  ),
+                  onTap: () => _actions.openAppInfo(app.packageName),
+                ),
+        );
+      },
+    );
   }
+
+  /// Botón del color de la gota de la pestaña actual.
+  Widget _action(IconData icon, String label, VoidCallback onPressed) =>
+      SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: _colors[_tab],
+            padding: const EdgeInsets.symmetric(vertical: 14),
+          ),
+          icon: Icon(icon),
+          label: Text(label),
+          onPressed: _busy ? null : onPressed,
+        ),
+      );
+
+  /// Parte fija de abajo, justo encima del menú.
+  Widget _controls() => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    child: switch (_tab) {
+      _ram => _action(
+        Icons.memory,
+        _selected.isEmpty ? 'Liberar RAM' : 'Liberar RAM (${_selected.length})',
+        _freeRam,
+      ),
+      _cache => _action(
+        Icons.cleaning_services,
+        'Vaciar caché (todas)',
+        _clearCaches,
+      ),
+      _ => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SegmentedButton<PowerSavingLevel>(
+            style: SegmentedButton.styleFrom(
+              foregroundColor: _colors[_battery],
+              selectedBackgroundColor: _colors[_battery],
+              selectedForegroundColor: Colors.white,
+              side: BorderSide(color: _colors[_battery]),
+            ),
+            segments: const [
+              ButtonSegment(
+                value: PowerSavingLevel.off,
+                label: Text('Apagado'),
+              ),
+              ButtonSegment(
+                value: PowerSavingLevel.partial,
+                label: Text('Parcial'),
+              ),
+              ButtonSegment(
+                value: PowerSavingLevel.extreme,
+                label: Text('Extremo'),
+              ),
+            ],
+            selected: {_level},
+            onSelectionChanged: (s) => setState(() => _level = s.first),
+          ),
+          const SizedBox(height: 6),
+          _action(
+            Icons.battery_saver,
+            'Aplicar ahorro',
+            () => _run(_applySaving),
+          ),
+        ],
+      ),
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
     return LiquidBackground(
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Optimizador'),
-          actions: [
-            IconButton(
-              tooltip: 'Ahorro de energía',
-              icon: const Icon(Icons.battery_saver),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const PowerSavingScreen()),
-              ),
-            ),
-          ],
-        ),
+        appBar: AppBar(title: const Text('Optimizador')),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
-            : Column(
-                children: [
-                  if (_busy) const LinearProgressIndicator(),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: _apps.length + 1,
-                      itemBuilder: (context, i) {
-                        if (i == 0) {
-                          return Column(
-                            children: [
-                              ShizukuBanner(
-                                status: _status,
-                                busy: _busy,
-                                onActivate: _activateShizuku,
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: FilledButton.icon(
-                                        icon: const Icon(Icons.memory),
-                                        label: const Text('Liberar RAM'),
-                                        onPressed: _busy
-                                            ? null
-                                            : () => _run(
-                                                () => _actions.freeRam(
-                                                  _apps
-                                                      .map((a) => a.packageName)
-                                                      .where(
-                                                        (p) => !_disabled
-                                                            .contains(p),
-                                                      )
-                                                      .toList(),
-                                                ),
-                                              ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: FilledButton.icon(
-                                        icon: const Icon(
-                                          Icons.cleaning_services,
-                                        ),
-                                        label: const Text(
-                                          'Vaciar caché (todas)',
-                                        ),
-                                        onPressed: _busy ? null : _clearCaches,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (_usage != null)
-                                UsageCard(
-                                  usage: _usage!,
-                                  onAllowCache: _allowCache,
-                                ),
-                            ],
-                          );
-                        }
-                        final app = _apps[i - 1];
-                        final disabled = _disabled.contains(app.packageName);
-                        return LiquidGlassCard(
-                          blur: 0,
-                          borderRadius: 16,
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          child: ListTile(
-                            title: Text(app.name),
-                            subtitle: Text(
-                              disabled
-                                  ? 'Desactivada · ${app.packageName}'
-                                  : app.packageName,
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  tooltip: 'Abrir caché de esta app en Ajustes',
-                                  icon: const Icon(Icons.delete_sweep_outlined),
-                                  onPressed: _busy
-                                      ? null
-                                      : () => _actions.openAppInfo(
-                                          app.packageName,
-                                        ),
-                                ),
-                                IconButton(
-                                  tooltip: disabled ? 'Activar' : 'Desactivar',
-                                  icon: Icon(
-                                    disabled
-                                        ? Icons.play_circle_outline
-                                        : Icons.block,
-                                  ),
-                                  onPressed: _busy
-                                      ? null
-                                      : () => _setEnabled(app, disabled),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
+            : LayoutBuilder(
+                builder: (context, box) => Column(
+                  children: [
+                    // Con tope y desplazable: en horizontal o con letra grande
+                    // no desborda la pantalla.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: box.maxHeight * 0.4,
+                      ),
+                      child: SingleChildScrollView(child: _header()),
                     ),
-                  ),
-                ],
+                    Expanded(child: _list()),
+                    _controls(),
+                  ],
+                ),
               ),
+        bottomNavigationBar: LiquidGlassBottomNav(
+          items: const [
+            (icon: Icons.memory, label: 'RAM'),
+            (icon: Icons.cleaning_services, label: 'Caché'),
+            (icon: Icons.battery_saver, label: 'Batería'),
+          ],
+          colores: _colors,
+          currentIndex: _tab,
+          onTap: (i) => setState(() => _tab = i),
+        ),
       ),
     );
   }

@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="cache_cleaner_description">Cuando lo pides desde la app, abre Ajustes app por app y pulsa "Borrar caché". No borra datos, no lee otras pantallas ni envía información.</string>
+    <string name="cache_cleaner_description">Cuando lo pides desde la app, abre Ajustes app por app y pulsa "Borrar caché" o "Forzar detención". No borra datos, no lee otras pantallas ni envía información.</string>
 </resources>

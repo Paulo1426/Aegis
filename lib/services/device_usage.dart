@@ -11,6 +11,8 @@ class DeviceUsage {
     required this.ramAvailable,
     required this.storageTotal,
     required this.storageFree,
+    this.battery = 0,
+    this.canCloseApps = true,
     this.cache,
     this.cacheSupported = true,
   });
@@ -19,6 +21,10 @@ class DeviceUsage {
   final int ramAvailable;
   final int storageTotal;
   final int storageFree;
+  // Carga actual, de 0 a 100.
+  final int battery;
+  // Desde Android 14 una app no puede cerrar los procesos de otras.
+  final bool canCloseApps;
   // Caché de todas las apps; null sin "Acceso a datos de uso".
   final int? cache;
   // Android 8 o superior.
@@ -38,9 +44,38 @@ Future<DeviceUsage> loadDeviceUsage() async {
     ramAvailable: data['ramAvailable']! as int,
     storageTotal: data['storageTotal']! as int,
     storageFree: data['storageFree']! as int,
+    battery: data['battery']! as int,
+    canCloseApps: data['canCloseApps']! as bool,
     cache: data['cache'] as int?,
     cacheSupported: data['cacheSupported']! as bool,
   );
 }
+
+/// Total, libre y (con "Acceso a datos de uso") detalle por tipo, en bytes.
+Future<({int total, int free, Map<String, int>? breakdown})>
+loadStorage() async {
+  final data = (await _channel.invokeMapMethod<String, Object?>('storage'))!;
+  return (
+    total: data['storageTotal']! as int,
+    free: data['storageFree']! as int,
+    breakdown: (data['breakdown'] as Map?)?.cast<String, int>(),
+  );
+}
+
+/// En GB desde 1 GB; por debajo, en MB. Decimales, como los anuncia Android.
+String formatSize(int bytes) => bytes >= 1000000000
+    ? '${(bytes / 1e9).toStringAsFixed(1)} GB'
+    : '${(bytes / 1e6).toStringAsFixed(1)} MB';
+
+/// Bytes de caché de cada paquete; null sin "Acceso a datos de uso".
+Future<Map<String, int>?> loadAppCaches(List<String> packages) =>
+    _channel.invokeMapMethod<String, int>('appCaches', {'packages': packages});
+
+/// De [packages], las que siguen abiertas y se pueden cerrar.
+Future<Set<String>> loadRunningApps(List<String> packages) async => {
+  ...?await _channel.invokeListMethod<String>('runningApps', {
+    'packages': packages,
+  }),
+};
 
 Future<void> openUsageAccess() => _channel.invokeMethod('openUsageAccess');

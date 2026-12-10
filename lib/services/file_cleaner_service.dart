@@ -19,9 +19,8 @@ class CleanResult {
 /// Alcance: solo fotos y video indexados por la galería (MediaStore). NO
 /// cubre documentos, APKs descargados ni carpetas de otras apps (WhatsApp
 /// Documents, etc.) — eso necesitaría `MANAGE_EXTERNAL_STORAGE` (acceso a
-/// todos los archivos, con revisión especial de Play Store) o el shell de
-/// Shizuku (`find`/`rm`), ninguno implementado todavía. Documentado también
-/// en ESPECIFICACION.md.
+/// todos los archivos, con revisión especial de Play Store), no implementado.
+/// Documentado también en ESPECIFICACION.md.
 /// Resultado a partir de cuántos archivos confirmó el sistema: si el usuario
 /// cancela el diálogo de Android, la lista llega vacía.
 CleanResult deleteResult(int affected, int requested, {required bool toTrash}) {
@@ -76,14 +75,6 @@ class FileCleanerService {
       onProgress?.call(min(start + _pageSize, count), count);
     }
     return files;
-  }
-
-  /// Archivos más viejos que [months] meses (default 10, lo pedido).
-  List<CleanableFile> olderThan(List<CleanableFile> files, {int months = 10}) {
-    final now = DateTime.now();
-    final cutoff = DateTime(now.year, now.month - months, now.day);
-    return files.where((f) => f.date.isBefore(cutoff)).toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
   }
 
   /// Archivos de más de [thresholdMb] MB (default 50).

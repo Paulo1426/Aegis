@@ -31,25 +31,24 @@ void main() {
     expect(odd.storageUsed, 0);
   });
 
-  testWidgets('sin permiso ofrece activar la caché', (tester) async {
-    var asked = false;
+  testWidgets('la barra escribe el total y cada parte', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: UsageCard(
-            usage: const DeviceUsage(
-              ramTotal: 8,
-              ramAvailable: 3,
-              storageTotal: 10,
-              storageFree: 4,
-            ),
-            onAllowCache: () => asked = true,
+            title: 'Batería',
+            total: 100,
+            format: (v) => '$v %',
+            parts: const [
+              ('Usada', 30, Colors.indigo),
+              ('Disponible', 70, Colors.green),
+            ],
           ),
         ),
       ),
     );
-    expect(find.textContaining('Caché'), findsNothing);
-    await tester.tap(find.text('Permitir ver la caché'));
-    expect(asked, isTrue);
+    expect(find.text('Batería · 100 %'), findsOneWidget);
+    expect(find.text('Usada 30 %'), findsOneWidget);
+    expect(find.text('Disponible 70 %'), findsOneWidget);
   });
 }

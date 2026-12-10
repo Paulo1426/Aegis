@@ -19,17 +19,40 @@ class HomeMenuScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
             children: [
-              Text(
-                'PROYECTO',
-                style: TextStyle(
-                  letterSpacing: 4,
-                  fontWeight: FontWeight.w600,
-                  color: PalaisTheme.burntOrange,
-                  fontSize: 13,
-                ),
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.asset(
+                      'assets/aegis_logo.png',
+                      width: 72,
+                      height: 72,
+                      // El nombre se lee en el texto de al lado.
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'PROYECTO',
+                        style: TextStyle(
+                          letterSpacing: 4,
+                          fontWeight: FontWeight.w600,
+                          color: PalaisTheme.burntOrange,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'AEGIS',
+                        style: Theme.of(context).textTheme.headlineLarge,
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text('AEGIS', style: Theme.of(context).textTheme.headlineLarge),
               const SizedBox(height: 32),
               _ModuleCard(
                 icon: Icons.wifi_find,
@@ -46,8 +69,7 @@ class HomeMenuScreen extends StatelessWidget {
                 icon: Icons.speed,
                 blobColor: PalaisTheme.honeyGold,
                 title: 'OPTIMIZADOR',
-                subtitle:
-                    'RAM, caché, ahorro de energía por niveles y desactivar apps.',
+                subtitle: 'Cerrar apps, borrar caché y ahorro de batería.',
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const OptimizerScreen()),
                 ),
@@ -58,7 +80,7 @@ class HomeMenuScreen extends StatelessWidget {
                 blobColor: PalaisTheme.mintSage,
                 title: 'LIMPIADOR DE ARCHIVOS',
                 subtitle:
-                    'Fotos/videos antiguos, duplicados o grandes: elegí y borrá o mandá a papelera.',
+                    'Qué ocupa tu almacenamiento y fotos/videos duplicados o grandes para borrar.',
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const FileCleanerScreen()),
                 ),

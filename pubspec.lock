@@ -304,14 +304,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.8"
-  shizuku_api_plugin:
-    dependency: "direct main"
-    description:
-      name: shizuku_api_plugin
-      sha256: ce16f489cf58fb68785231fbe5ac0c2a8e7629f1fe96745f3eb86065f43885a4
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.4"
   sky_engine:
     dependency: transitive
     description: flutter
