@@ -46,10 +46,18 @@ List<StorageSlice> storageSlices({
 
 /// Gráfico de torta con leyenda y tamaño de cada porción.
 class StorageChart extends StatelessWidget {
-  const StorageChart({super.key, required this.total, required this.slices});
+  const StorageChart({
+    super.key,
+    required this.total,
+    required this.slices,
+    this.actions = const {},
+  });
 
   final int total;
   final List<StorageSlice> slices;
+
+  /// Qué hace tocar una fila de la leyenda, por su nombre.
+  final Map<String, VoidCallback> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -68,15 +76,27 @@ class StorageChart extends StatelessWidget {
           CustomPaint(size: const Size.square(180), painter: _Pie(slices)),
           const SizedBox(height: 12),
           for (final (label, bytes, color) in slices)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  Icon(Icons.circle, size: 12, color: color),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(label)),
-                  Text(formatSize(bytes)),
-                ],
+            InkWell(
+              onTap: actions[label],
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  vertical: actions.containsKey(label) ? 10 : 4,
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.circle, size: 12, color: color),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(label)),
+                    Text(formatSize(bytes)),
+                    // Las filas sin flecha reservan su ancho para alinear.
+                    SizedBox(
+                      width: 24,
+                      child: actions.containsKey(label)
+                          ? const Icon(Icons.chevron_right, size: 20)
+                          : null,
+                    ),
+                  ],
+                ),
               ),
             ),
         ],

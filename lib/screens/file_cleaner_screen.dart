@@ -5,9 +5,11 @@ import '../models/cleanable_file.dart';
 import '../services/device_usage.dart';
 import '../services/file_cleaner_service.dart';
 import '../widgets/asset_thumbnail.dart';
+import '../widgets/delete_dialog.dart';
 import '../widgets/liquid_glass/liquid_background.dart';
 import '../widgets/liquid_glass/liquid_glass_card.dart';
 import '../widgets/storage_chart.dart';
+import 'category_screen.dart';
 
 enum _Filter { duplicates, large }
 
@@ -147,36 +149,10 @@ class _FileCleanerScreenState extends State<FileCleanerScreen> {
 
   Future<void> _confirmAndDelete() async {
     if (_selected.isEmpty) return;
-    // null = cancelar.
-    final toTrash = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          'Borrar ${_selected.length} archivo(s) · '
-          '${formatSize(_bytesOf(_selected))}',
-        ),
-        content: const Text(
-          'En la papelera se pueden recuperar por un tiempo. El borrado '
-          'definitivo no se puede deshacer.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(ctx).colorScheme.error,
-            ),
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Eliminar definitivamente'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Dejar en papelera'),
-          ),
-        ],
-      ),
+    final toTrash = await askDeleteMode(
+      context,
+      count: _selected.length,
+      bytes: _bytesOf(_selected),
     );
     if (toTrash == null || !mounted) return;
 
@@ -189,6 +165,18 @@ class _FileCleanerScreenState extends State<FileCleanerScreen> {
     }
   }
 
+  /// Abre los archivos de una porción de la torta; si se borró algo, relee.
+  Future<void> _openCategory(StorageCategory category) async {
+    var changed = false;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            CategoryScreen(category: category, onDeleted: () => changed = true),
+      ),
+    );
+    if (changed && mounted) await _load();
+  }
+
   /// Torta del almacenamiento y selector de filtro; sube con la lista.
   Widget _header() {
     final storage = _storage;
@@ -197,6 +185,10 @@ class _FileCleanerScreenState extends State<FileCleanerScreen> {
         if (storage != null) ...[
           StorageChart(
             total: storage.total,
+            actions: {
+              for (final category in StorageCategory.values)
+                category.label: () => _openCategory(category),
+            },
             slices: storageSlices(
               total: storage.total,
               free: storage.free,

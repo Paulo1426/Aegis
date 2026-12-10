@@ -1,6 +1,7 @@
 import 'dart:math' show min;
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:photo_manager/photo_manager.dart';
 
 import '../models/cleanable_file.dart';
@@ -16,11 +17,9 @@ class CleanResult {
 
 /// Módulo 3: limpiador de fotos/video vía MediaStore (`photo_manager`).
 ///
-/// Alcance: solo fotos y video indexados por la galería (MediaStore). NO
-/// cubre documentos, APKs descargados ni carpetas de otras apps (WhatsApp
-/// Documents, etc.) — eso necesitaría `MANAGE_EXTERNAL_STORAGE` (acceso a
-/// todos los archivos, con revisión especial de Play Store), no implementado.
-/// Documentado también en ESPECIFICACION.md.
+/// Los filtros de grandes y duplicados miran solo fotos y video. El audio y
+/// los documentos se listan aparte ([loadSharedFiles]) con "Acceso a todos los
+/// archivos".
 /// Resultado a partir de cuántos archivos confirmó el sistema: si el usuario
 /// cancela el diálogo de Android, la lista llega vacía.
 CleanResult deleteResult(int affected, int requested, {required bool toTrash}) {
@@ -35,6 +34,44 @@ CleanResult deleteResult(int affected, int requested, {required bool toTrash}) {
     '$affected de $requested archivo(s) ${toTrash ? 'movidos a la papelera' : 'borrados'}.',
   );
 }
+
+const _channel = MethodChannel('aegis/ram');
+
+/// Un audio o documento del almacenamiento compartido.
+typedef SharedFile = ({int id, String path, int size, DateTime modified});
+
+/// `null` si falta "Acceso a todos los archivos".
+Future<List<SharedFile>?> loadSharedFiles({required bool audio}) async {
+  final rows = await _channel.invokeListMethod<Map<Object?, Object?>>(
+    'sharedFiles',
+    {'audio': audio},
+  );
+  return rows
+      ?.map(
+        (r) => (
+          id: r['id']! as int,
+          path: r['path']! as String,
+          size: r['size']! as int,
+          modified: DateTime.fromMillisecondsSinceEpoch(r['modified']! as int),
+        ),
+      )
+      .toList();
+}
+
+Future<CleanResult> deleteSharedFiles(
+  List<int> ids, {
+  required bool toTrash,
+}) async {
+  final affected =
+      await _channel.invokeMethod<int>('deleteFiles', {
+        'ids': ids,
+        'toTrash': toTrash,
+      }) ??
+      0;
+  return deleteResult(affected, ids.length, toTrash: toTrash);
+}
+
+Future<void> openFilesAccess() => _channel.invokeMethod('openFilesAccess');
 
 class FileCleanerService {
   static const _pageSize = 500;

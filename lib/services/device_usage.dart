@@ -78,4 +78,8 @@ Future<Set<String>> loadRunningApps(List<String> packages) async => {
   }),
 };
 
+/// Tamaño (app + datos) por paquete; `null` sin "Acceso a datos de uso".
+Future<Map<String, int>?> loadAppSizes(List<String> packages) =>
+    _channel.invokeMapMethod<String, int>('appSizes', {'packages': packages});
+
 Future<void> openUsageAccess() => _channel.invokeMethod('openUsageAccess');

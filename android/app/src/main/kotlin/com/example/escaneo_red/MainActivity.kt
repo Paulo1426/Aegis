@@ -2,22 +2,29 @@ package com.example.escaneo_red
 
 import android.app.ActivityManager
 import android.app.AppOpsManager
+import android.app.usage.StorageStats
+import android.app.usage.StorageStatsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
-import android.app.usage.StorageStatsManager
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.Process
 import android.os.StatFs
 import android.os.storage.StorageManager
+import android.provider.MediaStore
+import android.provider.MediaStore.Files.FileColumns
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import kotlin.concurrent.thread
 
 // Canal nativo minimo para lo que no expone ningun plugin ya instalado:
@@ -102,6 +109,48 @@ class MainActivity : FlutterActivity() {
                             if (targets.isNotEmpty()) service.start(targets, true)
                             result.success(targets.size)
                         }
+                    }
+                    "appSizes" -> {
+                        val packages = call.argument<List<String>>("packages").orEmpty()
+                        background(result) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && hasUsageAccess()) {
+                                appStats(packages) { it.appBytes + it.dataBytes }
+                            } else {
+                                null
+                            }
+                        }
+                    }
+                    // Audio y documentos de otras apps: desde Android 11 piden
+                    // "Acceso a todos los archivos".
+                    "sharedFiles" -> {
+                        val audio = call.argument<Boolean>("audio") == true
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                            result.error("unsupported", "Disponible desde Android 11", null)
+                        } else {
+                            background(result) {
+                                if (Environment.isExternalStorageManager()) readFiles(audio) else null
+                            }
+                        }
+                    }
+                    "deleteFiles" -> {
+                        val ids = call.argument<List<Number>>("ids").orEmpty()
+                        val toTrash = call.argument<Boolean>("toTrash") == true
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                            result.error("unsupported", "Disponible desde Android 11", null)
+                        } else {
+                            background(result) { deleteFiles(ids.map { it.toLong() }, toTrash) }
+                        }
+                    }
+                    "openFilesAccess" -> try {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                Uri.parse("package:$packageName"),
+                            ),
+                        )
+                        result.success(null)
+                    } catch (e: Exception) {
+                        result.error("settings", e.message, null)
                     }
                     else -> result.notImplemented()
                 }
@@ -207,18 +256,70 @@ class MainActivity : FlutterActivity() {
 
     // Lanza SecurityException sin "Acceso a datos de uso".
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
-    private fun cacheSizes(packages: List<String>): Map<String, Long> {
+    private fun cacheSizes(packages: List<String>) = appStats(packages) { it.cacheBytes }
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
+    private fun appStats(
+        packages: List<String>,
+        bytes: (StorageStats) -> Long,
+    ): Map<String, Long> {
         val stats = getSystemService(StorageStatsManager::class.java)
         return packages.associateWith { pkg ->
             try {
-                stats.queryStatsForPackage(
-                    StorageManager.UUID_DEFAULT,
-                    pkg,
-                    Process.myUserHandle(),
-                ).cacheBytes
+                bytes(
+                    stats.queryStatsForPackage(
+                        StorageManager.UUID_DEFAULT,
+                        pkg,
+                        Process.myUserHandle(),
+                    ),
+                )
             } catch (e: PackageManager.NameNotFoundException) {
                 0L
             }
+        }
+    }
+
+    // Audio, o todo lo que no es foto, video ni audio (1, 3 y 2 en MediaStore).
+    @Suppress("DEPRECATION")
+    private fun readFiles(audio: Boolean): List<Map<String, Any>> {
+        val out = ArrayList<Map<String, Any>>()
+        contentResolver.query(
+            MediaStore.Files.getContentUri("external"),
+            arrayOf(FileColumns._ID, FileColumns.DATA, FileColumns.SIZE, FileColumns.DATE_MODIFIED),
+            FileColumns.MEDIA_TYPE + if (audio) " = 2" else " NOT IN (1, 2, 3)",
+            null,
+            "${FileColumns.SIZE} DESC",
+        )?.use {
+            while (it.moveToNext()) {
+                val path = it.getString(1) ?: continue
+                // Las carpetas tambien estan indexadas.
+                if (!File(path).isFile) continue
+                out.add(
+                    mapOf(
+                        "id" to it.getLong(0),
+                        "path" to path,
+                        "size" to it.getLong(2),
+                        "modified" to it.getLong(3) * 1000,
+                    ),
+                )
+            }
+        }
+        return out
+    }
+
+    // Devuelve cuantos se borraron o fueron a la papelera.
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
+    private fun deleteFiles(ids: List<Long>, toTrash: Boolean): Int = ids.count { id ->
+        val uri = ContentUris.withAppendedId(MediaStore.Files.getContentUri("external"), id)
+        try {
+            if (toTrash) {
+                val trashed = ContentValues().apply { put(MediaStore.MediaColumns.IS_TRASHED, 1) }
+                contentResolver.update(uri, trashed, null, null) > 0
+            } else {
+                contentResolver.delete(uri, null, null) > 0
+            }
+        } catch (e: Exception) {
+            false
         }
     }
 
