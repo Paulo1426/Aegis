@@ -17,11 +17,8 @@ import '../widgets/usage_card.dart';
 const _ram = 0, _cache = 1, _battery = 2;
 
 // Color de la gota en cada pestaña; sus botones usan el mismo.
-const _colors = [
-  PalaisTheme.deepIndigo,
-  PalaisTheme.burntOrange,
-  Color(0xFF2E7D46),
-];
+// Propios y vivos: no cambian con el tema del resto de la app.
+const _colors = [Color(0xFF2563EB), Color(0xFFFF6D00), Color(0xFF16A34A)];
 
 /// Módulo 2 (ver ESPECIFICACION.md): RAM, caché y batería, elegidas en la barra
 /// de abajo. El gráfico y los botones quedan fijos; solo se desliza la lista.
@@ -296,8 +293,8 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
         total: usage.ramTotal,
         format: (v) => '${(v / gib).toStringAsFixed(1)} GB',
         parts: [
-          ('Usada', usage.ramUsed, PalaisTheme.deepIndigo),
-          ('Disponible', usage.ramAvailable, PalaisTheme.mintSage),
+          ('Usada', usage.ramUsed, PalaisTheme.teal),
+          ('Disponible', usage.ramAvailable, PalaisTheme.silver),
         ],
       ),
       _cache => UsageCard(
@@ -305,10 +302,9 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
         total: usage.storageTotal,
         format: (v) => '${(v / gb).toStringAsFixed(1)} GB',
         parts: [
-          ('Usado', usage.storageUsed, PalaisTheme.deepIndigo),
-          if (usage.cache != null)
-            ('Caché', usage.cacheShown, PalaisTheme.burntOrange),
-          ('Disponible', usage.storageFree, PalaisTheme.mintSage),
+          ('Usado', usage.storageUsed, PalaisTheme.teal),
+          if (usage.cache != null) ('Caché', usage.cacheShown, _colors[_cache]),
+          ('Disponible', usage.storageFree, PalaisTheme.silver),
         ],
       ),
       _ => UsageCard(
@@ -316,7 +312,7 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
         total: 100,
         format: (v) => '$v %',
         parts: [
-          ('Usada', 100 - usage.battery, PalaisTheme.deepIndigo),
+          ('Usada', 100 - usage.battery, PalaisTheme.teal),
           ('Disponible', usage.battery, _colors[_battery]),
         ],
       ),

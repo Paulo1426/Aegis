@@ -6,7 +6,7 @@ class AppColors {
   // Único color de acción: botones principales, énfasis, estados activos.
   static const signalOrange = Color(0xFFFF6B35);
   // Fondo gris claro de la app.
-  static const cloudMist = Color(0xFFF5F5F5);
+  static const cloudMist = Color(0xFFF2F0EF);
   static const graphiteInk = Color(0xFF232629);
   static const paperWhite = Color(0xFFFFFFFF);
   static const slatePencil = Color(0xFF5C6066);

@@ -51,7 +51,7 @@ class LiquidGlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final forma = BorderRadius.circular(borderRadius);
     final tinte = tintColor == null
-        ? PalaisTheme.skyBlue.withValues(alpha: 0.08)
+        ? PalaisTheme.teal.withValues(alpha: 0.08)
         : tintColor!.withValues(alpha: 0.12);
     final paleta = context.paleta;
     final relleno = Color.alphaBlend(

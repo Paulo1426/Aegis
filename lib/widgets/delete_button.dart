@@ -195,7 +195,7 @@ class _Painter extends CustomPainter {
         ..shader = LinearGradient(
           colors: [
             Color.lerp(color, Colors.white, 0.18)!,
-            Color.lerp(color, Colors.black, 0.22)!,
+            Color.lerp(color, Colors.black, 0.08)!,
           ],
         ).createShader(pill.outerRect),
     );

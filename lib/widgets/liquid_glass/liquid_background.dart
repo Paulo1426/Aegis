@@ -6,10 +6,10 @@ import '../../animations/ciclo_lento.dart';
 import '../../theme.dart';
 import '../../theme/palais_theme.dart';
 
-/// Fondo líquido: gris claro con manchas azul/miel/menta muy suaves que flotan
+/// Fondo líquido: gris claro con manchas petróleo/marrón/gris que flotan
 /// despacio, para que el vidrio tenga algo que desenfocar. [acento] tiñe
 /// dos de las manchas y cambia con una
-/// transición suave. [manchas] cambia las otras dos (miel y menta por
+/// transición suave. [manchas] cambia las otras dos (marrón y gris por
 /// defecto).
 class LiquidBackground extends StatefulWidget {
   const LiquidBackground({
@@ -58,14 +58,14 @@ class _LiquidBackgroundState extends State<LiquidBackground> {
         // Capa propia: animar el fondo no repinta el contenido de encima.
         child: RepaintBoundary(
           child: TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: widget.acento ?? PalaisTheme.skyBlue),
+            tween: ColorTween(end: widget.acento ?? PalaisTheme.teal),
             duration: const Duration(milliseconds: 500),
             curve: Curves.easeInOut,
             builder: (context, color, _) => CustomPaint(
               painter: _BlobsPainter(
                 _ciclo,
                 color!,
-                widget.manchas ?? (PalaisTheme.honeyGold, PalaisTheme.mintSage),
+                widget.manchas ?? (PalaisTheme.brown, PalaisTheme.silver),
               ),
             ),
           ),
@@ -107,7 +107,7 @@ class _BlobsPainter extends CustomPainter {
         radius,
         Paint()
           ..shader = RadialGradient(
-            colors: [color.withValues(alpha: 0.3), color.withValues(alpha: 0)],
+            colors: [color.withValues(alpha: 0.2), color.withValues(alpha: 0)],
           ).createShader(Rect.fromCircle(center: center, radius: radius)),
       );
     }

@@ -40,7 +40,7 @@ class HomeMenuScreen extends StatelessWidget {
                         style: TextStyle(
                           letterSpacing: 4,
                           fontWeight: FontWeight.w600,
-                          color: PalaisTheme.burntOrange,
+                          color: PalaisTheme.brown,
                           fontSize: 13,
                         ),
                       ),
@@ -56,7 +56,7 @@ class HomeMenuScreen extends StatelessWidget {
               const SizedBox(height: 32),
               _ModuleCard(
                 icon: Icons.wifi_find,
-                blobColor: PalaisTheme.skyBlue,
+                blobColor: PalaisTheme.teal,
                 title: 'ESCANEO DE RED',
                 subtitle:
                     'Barre la WiFi actual: nombre, IP y SO estimado de cada equipo conectado.',
@@ -67,7 +67,7 @@ class HomeMenuScreen extends StatelessWidget {
               const SizedBox(height: 16),
               _ModuleCard(
                 icon: Icons.speed,
-                blobColor: PalaisTheme.honeyGold,
+                blobColor: PalaisTheme.brown,
                 title: 'OPTIMIZADOR',
                 subtitle: 'Cerrar apps, borrar caché y ahorro de batería.',
                 onTap: () => Navigator.of(context).push(
@@ -77,7 +77,7 @@ class HomeMenuScreen extends StatelessWidget {
               const SizedBox(height: 16),
               _ModuleCard(
                 icon: Icons.cleaning_services,
-                blobColor: PalaisTheme.mintSage,
+                blobColor: PalaisTheme.silver,
                 title: 'LIMPIADOR DE ARCHIVOS',
                 subtitle:
                     'Qué ocupa tu almacenamiento y fotos/videos duplicados o grandes para borrar.',
@@ -125,7 +125,7 @@ class _ModuleCard extends StatelessWidget {
                   color: blobColor.withValues(alpha: 0.35),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: PalaisTheme.deepIndigo),
+                child: Icon(icon, color: PalaisTheme.teal),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -136,14 +136,14 @@ class _ModuleCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: PalaisTheme.inkBlack,
-                      ),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: PalaisTheme.ink),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: PalaisTheme.deepIndigo),
+              const Icon(Icons.chevron_right, color: PalaisTheme.teal),
             ],
           ),
         ),

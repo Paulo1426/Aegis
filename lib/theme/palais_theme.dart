@@ -1,48 +1,41 @@
 import 'package:flutter/material.dart';
 
-/// Tema "Pa'lais": sketchbook botánico editorial, dado por el usuario como
-/// referencia de diseño completa (colores, tipografía, formas).
-///
-/// shortcut: sin las fuentes personalizadas de la referencia (hwt-artz,
-/// Sandman_Fill, Axiforma, ITC Avant Garde, Caveat) ni las ilustraciones
-/// botánicas en SVG — eso son assets nuevos que agregar al proyecto, fuera
-/// de alcance de un cambio de tema. Se aproxima con 'sans-serif-condensed'
-/// (fuente de sistema en Android, ya condensada) para titulares + mucho
-/// letter-spacing, que es la señal tipográfica central de la referencia.
-/// Si se necesita fidelidad total, agregar esas fuentes como assets después.
+/// Tema "Yacht club" (petróleo, marrón, gris y blanco roto) sobre vidrio, con Plus Jakarta Sans
+/// (assets/fonts, licencia OFL). El menú de abajo del optimizador tiene sus
+/// propios colores.
 class PalaisTheme {
   PalaisTheme._();
 
-  static const deepIndigo = Color(0xFF234386);
-  static const honeyGold = Color(0xFFFFC400);
-  static const burntOrange = Color(0xFFED7328);
-  static const skyBlue = Color(0xFF6AA8DC);
-  static const warmSand = Color(0xFFD2B68C);
-  static const mintSage = Color(0xFFA2D3A6);
-  static const inkBlack = Color(0xFF000000);
-  static const pureWhite = Color(0xFFFFFFFF);
-  static const creamPaper = Color(0xFFFBF9F6);
+  static const font = 'PlusJakartaSans';
 
-  static const _condensedDisplay = TextStyle(
-    fontFamily: 'sans-serif-condensed',
-    fontWeight: FontWeight.w700,
-    color: deepIndigo,
+  static const teal = Color(0xFF245F73);
+  static const brown = Color(0xFF733E24);
+  static const silver = Color(0xFFBBBDBC);
+  static const ink = Color(0xFF181818);
+  static const pureWhite = Color(0xFFFFFFFF);
+  static const paper = Color(0xFFF2F0EF);
+
+  static const _display = TextStyle(
+    fontFamily: font,
+    fontWeight: FontWeight.w800,
+    color: teal,
   );
 
   static ThemeData get light {
     final base = ThemeData(
       useMaterial3: true,
+      fontFamily: font,
       brightness: Brightness.light,
       colorScheme: const ColorScheme.light(
-        primary: deepIndigo,
+        primary: teal,
         onPrimary: pureWhite,
-        secondary: burntOrange,
+        secondary: brown,
         onSecondary: pureWhite,
-        tertiary: honeyGold,
-        onTertiary: inkBlack,
-        surface: creamPaper,
-        onSurface: inkBlack,
-        error: burntOrange,
+        tertiary: silver,
+        onTertiary: ink,
+        surface: paper,
+        onSurface: ink,
+        error: Color(0xFFD92D4A),
         onError: pureWhite,
       ),
       // Transparente: el fondo líquido de cada pantalla se ve detrás.
@@ -51,51 +44,50 @@ class PalaisTheme {
 
     return base.copyWith(
       textTheme: base.textTheme
-          .apply(bodyColor: inkBlack, displayColor: deepIndigo)
+          .apply(bodyColor: ink, displayColor: teal)
           .copyWith(
-            headlineLarge: _condensedDisplay.copyWith(
+            headlineLarge: _display.copyWith(
               fontSize: 32,
-              letterSpacing: 1.4,
-              height: 0.95,
+              letterSpacing: -0.8,
+              height: 1.05,
             ),
-            headlineMedium: _condensedDisplay.copyWith(
+            headlineMedium: _display.copyWith(
               fontSize: 24,
-              letterSpacing: 1.2,
-              height: 1.0,
-            ),
-            titleLarge: _condensedDisplay.copyWith(
-              fontSize: 20,
-              letterSpacing: 1.0,
+              letterSpacing: -0.5,
               height: 1.1,
             ),
+            titleLarge: _display.copyWith(
+              fontSize: 20,
+              letterSpacing: -0.2,
+              height: 1.2,
+            ),
             labelLarge: const TextStyle(
-              letterSpacing: 1.8,
+              fontFamily: font,
+              letterSpacing: 0.2,
               fontWeight: FontWeight.w600,
-              color: deepIndigo,
+              color: teal,
             ),
           ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
-        foregroundColor: deepIndigo,
+        foregroundColor: teal,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: _condensedDisplay.copyWith(
-          fontSize: 22,
-          letterSpacing: 1.2,
-        ),
+        titleTextStyle: _display.copyWith(fontSize: 22, letterSpacing: -0.3),
       ),
-      listTileTheme: const ListTileThemeData(textColor: inkBlack),
+      listTileTheme: const ListTileThemeData(textColor: ink),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: deepIndigo,
+          backgroundColor: teal,
           foregroundColor: pureWhite,
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(32),
           ),
           textStyle: const TextStyle(
-            letterSpacing: 1.5,
+            fontFamily: font,
+            letterSpacing: 0.2,
             fontWeight: FontWeight.w600,
             fontSize: 13,
           ),
@@ -103,48 +95,55 @@ class PalaisTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: burntOrange,
-          side: const BorderSide(color: burntOrange, width: 2),
+          foregroundColor: brown,
+          side: const BorderSide(color: brown, width: 2),
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(32),
           ),
-          textStyle: const TextStyle(letterSpacing: 1.5, fontSize: 13),
+          textStyle: const TextStyle(
+            fontFamily: font,
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: deepIndigo),
+        style: TextButton.styleFrom(foregroundColor: teal),
       ),
       chipTheme: base.chipTheme.copyWith(
-        backgroundColor: mintSage.withValues(alpha: 0.3),
-        side: const BorderSide(color: inkBlack, width: 1),
+        backgroundColor: silver.withValues(alpha: 0.3),
+        side: BorderSide(color: teal.withValues(alpha: 0.3)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        labelStyle: const TextStyle(color: inkBlack),
+        labelStyle: const TextStyle(fontFamily: font, color: ink),
       ),
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
         fillColor: pureWhite,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(8)),
-          borderSide: BorderSide(color: inkBlack),
+          borderSide: BorderSide(color: teal),
         ),
       ),
-      dividerTheme: const DividerThemeData(color: inkBlack, thickness: 1),
+      dividerTheme: const DividerThemeData(
+        color: Color(0x33245F73),
+        thickness: 1,
+      ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: deepIndigo,
+        backgroundColor: teal,
         foregroundColor: pureWhite,
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
-          selectedBackgroundColor: deepIndigo,
+          selectedBackgroundColor: teal,
           selectedForegroundColor: pureWhite,
-          foregroundColor: deepIndigo,
-          side: const BorderSide(color: inkBlack),
+          foregroundColor: teal,
+          side: const BorderSide(color: teal),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: deepIndigo,
-        contentTextStyle: const TextStyle(color: pureWhite),
+        backgroundColor: teal,
+        contentTextStyle: const TextStyle(fontFamily: font, color: pureWhite),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
