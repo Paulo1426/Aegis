@@ -5,6 +5,7 @@ import '../models/cleanable_file.dart';
 import '../services/device_usage.dart';
 import '../services/file_cleaner_service.dart';
 import '../widgets/asset_thumbnail.dart';
+import '../widgets/delete_button.dart';
 import '../widgets/delete_dialog.dart';
 import '../widgets/liquid_glass/liquid_background.dart';
 import '../widgets/liquid_glass/liquid_glass_card.dart';
@@ -147,22 +148,21 @@ class _FileCleanerScreenState extends State<FileCleanerScreen> {
   int _bytesOf(Iterable<CleanableFile> files) =>
       files.fold(0, (sum, f) => sum + f.sizeBytes);
 
-  Future<void> _confirmAndDelete() async {
-    if (_selected.isEmpty) return;
+  /// Pregunta cómo borrar y devuelve el borrado para el botón animado.
+  Future<Work?> _confirmDelete() async {
+    if (_selected.isEmpty) return null;
+    final marked = _selected.toList();
     final toTrash = await askDeleteMode(
       context,
-      count: _selected.length,
-      bytes: _bytesOf(_selected),
+      count: marked.length,
+      bytes: _bytesOf(marked),
     );
-    if (toTrash == null || !mounted) return;
-
-    setState(() => _busy = true);
-    final result = await _service.delete(_selected.toList(), toTrash: toTrash);
-    if (mounted) setState(() => _busy = false);
-    _toast(result.message);
-    if (result.outcome == CleanOutcome.done) {
-      await _load();
-    }
+    if (toTrash == null) return null;
+    return () async {
+      final result = await _service.delete(marked, toTrash: toTrash);
+      _toast(result.message);
+      return result.outcome == CleanOutcome.done;
+    };
   }
 
   /// Abre los archivos de una porción de la torta; si se borró algo, relee.
@@ -320,12 +320,13 @@ class _FileCleanerScreenState extends State<FileCleanerScreen> {
                       minimum: const EdgeInsets.fromLTRB(12, 8, 12, 16),
                       child: SizedBox(
                         width: double.infinity,
-                        child: FilledButton.icon(
-                          icon: const Icon(Icons.delete_forever),
-                          label: Text(
-                            'Borrar ${_selected.length} seleccionado(s)',
-                          ),
-                          onPressed: _busy ? null : _confirmAndDelete,
+                        child: DeleteButton(
+                          label: 'Borrar ${_selected.length} seleccionado(s)',
+                          color: Theme.of(context).colorScheme.primary,
+                          prepare: _busy ? null : _confirmDelete,
+                          onFinished: () {
+                            if (mounted) _load();
+                          },
                         ),
                       ),
                     ),

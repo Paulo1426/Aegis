@@ -1,4 +1,5 @@
 import 'package:escaneo_red/screens/category_screen.dart';
+import 'package:escaneo_red/widgets/delete_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +42,9 @@ void main() {
 
     await tester.tap(find.byType(Checkbox));
     await tester.pump();
-    expect(find.text('Borrar 1 seleccionado(s)'), findsOneWidget);
+    expect(
+      tester.widget<DeleteButton>(find.byType(DeleteButton)).label,
+      'Borrar 1 seleccionado(s)',
+    );
   });
 }

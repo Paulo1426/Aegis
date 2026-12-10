@@ -152,6 +152,31 @@ class MainActivity : FlutterActivity() {
                     } catch (e: Exception) {
                         result.error("settings", e.message, null)
                     }
+                    // Pantalla de permisos: solo la primera vez.
+                    "isFirstRun" -> result.success(
+                        !getPreferences(Context.MODE_PRIVATE).getBoolean("setupDone", false),
+                    )
+                    "finishSetup" -> {
+                        getPreferences(Context.MODE_PRIVATE).edit()
+                            .putBoolean("setupDone", true).apply()
+                        result.success(null)
+                    }
+                    "specialAccess" -> result.success(
+                        mapOf(
+                            "usage" to hasUsageAccess(),
+                            // null: antes de Android 11 ese permiso no existe.
+                            "files" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                Environment.isExternalStorageManager()
+                            } else {
+                                null
+                            },
+                            // El ajuste, no la instancia: el servicio tarda en conectarse.
+                            "accessibility" to (Settings.Secure.getString(
+                                contentResolver,
+                                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                            )?.contains("$packageName/") == true),
+                        ),
+                    )
                     else -> result.notImplemented()
                 }
             }

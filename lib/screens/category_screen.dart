@@ -6,6 +6,7 @@ import '../models/cleanable_file.dart';
 import '../services/device_usage.dart';
 import '../services/file_cleaner_service.dart';
 import '../widgets/asset_thumbnail.dart';
+import '../widgets/delete_button.dart';
 import '../widgets/delete_dialog.dart';
 import '../widgets/liquid_glass/liquid_background.dart';
 import '../widgets/liquid_glass/liquid_glass_card.dart';
@@ -49,7 +50,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
   List<_Item>? _items; // null mientras carga
   bool _needsAccess = false;
-  bool _busy = false;
   String? _error;
 
   bool get _isApps => widget.category == StorageCategory.apps;
@@ -167,44 +167,45 @@ class _CategoryScreenState extends State<CategoryScreen> {
   List<_Item> get _marked =>
       _items!.where((i) => _selected.contains(i.id)).toList();
 
-  Future<void> _delete() async {
+  /// Pregunta cómo borrar y devuelve el borrado para el botón animado.
+  Future<Work?> _confirmDelete() async {
     final marked = _marked;
     final toTrash = await askDeleteMode(
       context,
       count: marked.length,
       bytes: marked.fold(0, (sum, i) => sum + (i.size ?? 0)),
     );
-    if (toTrash == null || !mounted) return;
-    setState(() => _busy = true);
-    String message;
-    try {
-      final result = marked.first.asset == null
-          ? await deleteSharedFiles(
-              marked.map((i) => int.parse(i.id)).toList(),
-              toTrash: toTrash,
-            )
-          : await _service.delete([
-              for (final i in marked)
-                CleanableFile(
-                  asset: i.asset!,
-                  sizeBytes: i.size!,
-                  date: i.asset!.createDateTime,
-                ),
-            ], toTrash: toTrash);
-      message = result.message;
-      if (result.outcome == CleanOutcome.done) {
-        widget.onDeleted?.call();
-        _selected.clear();
-        await _load();
+    if (toTrash == null) return null;
+    return () async {
+      String message;
+      var done = false;
+      try {
+        final result = marked.first.asset == null
+            ? await deleteSharedFiles(
+                marked.map((i) => int.parse(i.id)).toList(),
+                toTrash: toTrash,
+              )
+            : await _service.delete([
+                for (final i in marked)
+                  CleanableFile(
+                    asset: i.asset!,
+                    sizeBytes: i.size!,
+                    date: i.asset!.createDateTime,
+                  ),
+              ], toTrash: toTrash);
+        message = result.message;
+        done = result.outcome == CleanOutcome.done;
+        if (done) widget.onDeleted?.call();
+      } catch (e) {
+        message = 'Falló: $e';
       }
-    } catch (e) {
-      message = 'Falló: $e';
-    }
-    if (!mounted) return;
-    setState(() => _busy = false);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
+      }
+      return done;
+    };
   }
 
   Widget _tile(_Item item) {
@@ -231,13 +232,11 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
               value: _selected.contains(item.id),
-              onChanged: _busy
-                  ? null
-                  : (checked) => setState(
-                      () => checked!
-                          ? _selected.add(item.id)
-                          : _selected.remove(item.id),
-                    ),
+              onChanged: (checked) => setState(
+                () => checked!
+                    ? _selected.add(item.id)
+                    : _selected.remove(item.id),
+              ),
             ),
     );
   }
@@ -291,10 +290,15 @@ class _CategoryScreenState extends State<CategoryScreen> {
             minimum: const EdgeInsets.fromLTRB(12, 8, 12, 16),
             child: SizedBox(
               width: double.infinity,
-              child: FilledButton.icon(
-                icon: const Icon(Icons.delete_forever),
-                label: Text('Borrar ${_selected.length} seleccionado(s)'),
-                onPressed: _busy ? null : _delete,
+              child: DeleteButton(
+                label: 'Borrar ${_selected.length} seleccionado(s)',
+                color: Theme.of(context).colorScheme.primary,
+                prepare: _confirmDelete,
+                onFinished: () {
+                  if (!mounted) return;
+                  setState(_selected.clear);
+                  _load();
+                },
               ),
             ),
           ),

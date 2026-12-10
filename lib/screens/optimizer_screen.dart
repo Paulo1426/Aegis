@@ -7,6 +7,7 @@ import '../services/battery_usage.dart';
 import '../services/device_usage.dart';
 import '../services/optimizer_actions.dart';
 import '../theme/palais_theme.dart';
+import '../widgets/delete_button.dart';
 import '../widgets/liquid_glass/liquid_background.dart';
 import '../widgets/liquid_glass/liquid_glass_bottom_nav.dart';
 import '../widgets/liquid_glass/liquid_glass_card.dart';
@@ -132,14 +133,14 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
     }
   }
 
-  /// Fuerza la detención de las apps marcadas.
-  Future<void> _freeRam() async {
+  /// Confirma y devuelve el cierre de las apps marcadas.
+  Future<Work?> _freeRam() async {
     if (_selected.isEmpty) {
       _toast('Marca las apps que quieres cerrar.');
-      return;
+      return null;
     }
     try {
-      if (!await _accessibilityReady()) return;
+      if (!await _accessibilityReady()) return null;
       if (!await _ask(
         'Cerrar ${_selected.length} app(s)',
         'Se abrirá Ajustes varias veces. No toques la pantalla mientras '
@@ -147,15 +148,35 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
             'deja de avisar (mensajes, alarmas) hasta que la vuelvas a abrir.',
         'Cerrar',
       )) {
-        return;
+        return null;
       }
-      if (!mounted) return;
-      await _run(() async {
-        final count = await _actions.forceStop(_selected.toList());
-        return 'Cerrando $count app(s)…';
-      });
     } catch (e) {
       _toast('Falló: $e');
+      return null;
+    }
+    final packages = _selected.toList();
+    return () => _start(
+      () => _actions.forceStop(packages),
+      (count) => 'Cerrando $count app(s)…',
+      'Esas apps ya estaban cerradas.',
+    );
+  }
+
+  /// Arranca el recorrido por Ajustes y avisa cuántas apps va a visitar.
+  Future<bool> _start(
+    Future<int> Function() run,
+    String Function(int count) started,
+    String nothing,
+  ) async {
+    try {
+      final count = await run();
+      _toast(count == 0 ? nothing : started(count));
+      return count > 0;
+    } catch (e) {
+      _toast('Falló: $e');
+      return false;
+    } finally {
+      if (mounted) _load();
     }
   }
 
@@ -217,30 +238,27 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
     return false;
   }
 
-  /// El servicio de accesibilidad borra la caché app por app.
-  Future<void> _clearCaches() async {
+  /// Confirma y devuelve el borrado de caché app por app.
+  Future<Work?> _clearCaches() async {
     try {
-      if (!await _accessibilityReady()) return;
+      if (!await _accessibilityReady()) return null;
       if (!await _ask(
         'Borrar caché app por app',
         'Se abrirá Ajustes varias veces. No toques la pantalla mientras '
             'trabaja. Para detenerlo, pulsa Inicio.\n\nNo se borran datos.',
         'Empezar',
       )) {
-        return;
+        return null;
       }
-      if (!mounted) return;
-      await _run(() async {
-        final count = await _actions.autoClearCaches(
-          _apps.map((a) => a.packageName).toList(),
-        );
-        return count == 0
-            ? 'Ninguna app tiene caché que valga la pena borrar.'
-            : 'Borrando la caché de $count app(s)…';
-      });
     } catch (e) {
       _toast('Falló: $e');
+      return null;
     }
+    return () => _start(
+      () => _actions.autoClearCaches(_apps.map((a) => a.packageName).toList()),
+      (count) => 'Borrando la caché de $count app(s)…',
+      'Ninguna app tiene caché que valga la pena borrar.',
+    );
   }
 
   /// Bytes de caché o tiempo en pantalla; Android no da la RAM de otras apps.
@@ -423,15 +441,19 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
   Widget _controls() => Padding(
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
     child: switch (_tab) {
-      _ram => _action(
-        Icons.memory,
-        _selected.isEmpty ? 'Liberar RAM' : 'Liberar RAM (${_selected.length})',
-        _freeRam,
+      _ram => DeleteButton(
+        key: const ValueKey(_ram),
+        label: _selected.isEmpty
+            ? 'Liberar RAM'
+            : 'Liberar RAM (${_selected.length})',
+        color: _colors[_ram],
+        prepare: _busy ? null : _freeRam,
       ),
-      _cache => _action(
-        Icons.cleaning_services,
-        'Vaciar caché (todas)',
-        _clearCaches,
+      _cache => DeleteButton(
+        key: const ValueKey(_cache),
+        label: 'Vaciar caché (todas)',
+        color: _colors[_cache],
+        prepare: _busy ? null : _clearCaches,
       ),
       _ => Column(
         mainAxisSize: MainAxisSize.min,

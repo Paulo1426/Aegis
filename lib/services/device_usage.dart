@@ -82,4 +82,21 @@ Future<Set<String>> loadRunningApps(List<String> packages) async => {
 Future<Map<String, int>?> loadAppSizes(List<String> packages) =>
     _channel.invokeMapMethod<String, int>('appSizes', {'packages': packages});
 
+/// Permisos que se conceden en Ajustes. [files] es `null` si no existe.
+typedef SpecialAccess = ({bool usage, bool? files, bool accessibility});
+
+Future<SpecialAccess> loadSpecialAccess() async {
+  final access = await _channel.invokeMapMethod<String, bool?>('specialAccess');
+  return (
+    usage: access?['usage'] ?? false,
+    files: access?['files'],
+    accessibility: access?['accessibility'] ?? false,
+  );
+}
+
+Future<bool> isFirstRun() async =>
+    await _channel.invokeMethod<bool>('isFirstRun') ?? false;
+
+Future<void> finishSetup() => _channel.invokeMethod('finishSetup');
+
 Future<void> openUsageAccess() => _channel.invokeMethod('openUsageAccess');

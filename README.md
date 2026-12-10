@@ -94,7 +94,7 @@ Tres pestañas, cada una con su gráfico y su lista de apps:
 
 ## 🔐 Permisos que pide y para qué
 
-Se piden solo al usar cada función.
+La primera vez que abres la app aparece una pantalla para concederlos. Los que omitas se piden al usar cada función.
 
 | Permiso | Para qué |
 |---|---|
