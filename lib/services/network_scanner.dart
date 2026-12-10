@@ -12,6 +12,17 @@ class NetworkScanner {
   /// ubicación (Android exige ACCESS_FINE_LOCATION para esto desde API 29).
   Future<String?> ownIp() => _info.getWifiIP();
 
+  /// IP del router (puerta de enlace), para administrarlo desde el
+  /// navegador; null si no se puede leer (sin WiFi, sin permiso de
+  /// ubicación, o el teléfono no la expone).
+  Future<String?> gatewayIp() async {
+    try {
+      return await _info.getWifiGatewayIP();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// shortcut: barre solo el bloque /24 propio (254 IPs), sea cual sea la
   /// máscara. En redes grandes (universidad, empresa) no se ven los demás
   /// bloques; es a propósito, para no barrer miles de equipos ajenos.

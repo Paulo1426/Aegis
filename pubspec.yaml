@@ -51,6 +51,7 @@ dependencies:
   # borrado/papelera por lote y confirmación del sistema (Android 11+).
   photo_manager: ^3.12.0
   crypto: ^3.0.6
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

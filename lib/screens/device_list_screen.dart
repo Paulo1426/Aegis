@@ -5,6 +5,8 @@ import '../models/device.dart';
 import '../providers/scan_provider.dart';
 import '../widgets/liquid_glass/liquid_background.dart';
 import '../widgets/liquid_glass/liquid_glass_card.dart';
+import '../widgets/radar_pulse.dart';
+import '../widgets/router_sheet.dart';
 
 /// Pantalla del Módulo 1 (ver ESPECIFICACION.md). Barrido de la subred WiFi
 /// actual: nombre, IP, RTT y SO estimado por TTL.
@@ -50,12 +52,33 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
     _provider.startScan();
   }
 
+  Future<void> _openRouterSheet() async {
+    final gateway = await _provider.gatewayIp();
+    if (!mounted) return;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => RouterSheet(gatewayIp: gateway),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final devices = _provider.devices;
     return LiquidBackground(
       child: Scaffold(
-        appBar: AppBar(title: const Text('Escaneo de red')),
+        appBar: AppBar(
+          title: const Text('Escaneo de red'),
+          actions: [
+            IconButton(
+              tooltip: 'Administrar router',
+              icon: const Icon(Icons.router),
+              onPressed: _openRouterSheet,
+            ),
+          ],
+        ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
         floatingActionButton: FloatingActionButton(
           onPressed: _provider.state == ScanState.scanning ? null : _startScan,
           tooltip: 'Escanear subred',
@@ -69,16 +92,7 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
         ),
         body: switch (_provider.state) {
           ScanState.idle => const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'Toca el botón para barrer la red WiFi a la que estás '
-                'conectado.\n\nEn redes que no son tuyas (universidad, café) '
-                'escanea solo con permiso: sus normas pueden prohibirlo. Muchas '
-                'redes públicas aíslan los equipos y solo verás el router.',
-                textAlign: TextAlign.center,
-              ),
-            ),
+            child: RadarPulse(active: false, icon: Icons.wifi),
           ),
           ScanState.error => Center(
             child: Text(
@@ -88,7 +102,14 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
           ),
           ScanState.scanning || ScanState.done =>
             devices.isEmpty
-                ? const Center(child: Text('Ningún dispositivo respondió aún.'))
+                ? Center(
+                    child: RadarPulse(
+                      active: _provider.state == ScanState.scanning,
+                      icon: _provider.state == ScanState.scanning
+                          ? Icons.wifi_find
+                          : Icons.wifi_off,
+                    ),
+                  )
                 : ListView.builder(
                     itemCount: devices.length,
                     itemBuilder: (context, i) => _DeviceTile(devices[i]),

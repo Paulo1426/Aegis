@@ -15,6 +15,8 @@ class ScanProvider extends ChangeNotifier {
   final List<Device> devices = [];
   String? errorMessage;
 
+  Future<String?> gatewayIp() => _scanner.gatewayIp();
+
   Future<void> startScan() async {
     state = ScanState.scanning;
     devices.clear();
