@@ -115,18 +115,41 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  /// Ejecuta [action] y muestra lo que devuelve.
-  Future<void> _run(Future<String> Function() action) async {
+  /// Ejecuta [action], muestra su mensaje y recarga; común a los tres
+  /// botones de acción (RAM, caché y batería), así ninguno se puede disparar
+  /// dos veces a la vez ni se pasa por alto si otro está en curso.
+  Future<bool> _run(
+    Future<(String message, bool done)> Function() action,
+  ) async {
     setState(() => _busy = true);
     try {
-      _toast(await action());
+      final (message, done) = await action();
+      _toast(message);
+      return done;
     } catch (e) {
       _toast('Falló: $e');
+      return false;
     } finally {
       if (mounted) {
         setState(() => _busy = false);
         _load();
       }
+    }
+  }
+
+  /// Comprueba accesibilidad y confirma con el usuario antes de un recorrido
+  /// por Ajustes; común a "Liberar RAM" y "Vaciar caché".
+  Future<bool> _confirmAccessible(
+    String title,
+    String message,
+    String action,
+  ) async {
+    try {
+      if (!await _accessibilityReady()) return false;
+      return await _ask(title, message, action);
+    } catch (e) {
+      _toast('Falló: $e');
+      return false;
     }
   }
 
@@ -136,45 +159,25 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
       _toast('Marca las apps que quieres cerrar.');
       return null;
     }
-    try {
-      if (!await _accessibilityReady()) return null;
-      if (!await _ask(
-        'Cerrar ${_selected.length} app(s)',
-        'Se abrirá Ajustes varias veces. No toques la pantalla mientras '
-            'trabaja. Para detenerlo, pulsa Inicio.\n\nUna app cerrada así '
-            'deja de avisar (mensajes, alarmas) hasta que la vuelvas a abrir.',
-        'Cerrar',
-      )) {
-        return null;
-      }
-    } catch (e) {
-      _toast('Falló: $e');
+    if (!await _confirmAccessible(
+      'Cerrar ${_selected.length} app(s)',
+      'Se abrirá Ajustes varias veces. No toques la pantalla mientras '
+          'trabaja. Para detenerlo, pulsa Inicio.\n\nUna app cerrada así '
+          'deja de avisar (mensajes, alarmas) hasta que la vuelvas a abrir.',
+      'Cerrar',
+    )) {
       return null;
     }
     final packages = _selected.toList();
-    return () => _start(
-      () => _actions.forceStop(packages),
-      (count) => 'Cerrando $count app(s)…',
-      'Esas apps ya estaban cerradas.',
-    );
-  }
-
-  /// Arranca el recorrido por Ajustes y avisa cuántas apps va a visitar.
-  Future<bool> _start(
-    Future<int> Function() run,
-    String Function(int count) started,
-    String nothing,
-  ) async {
-    try {
-      final count = await run();
-      _toast(count == 0 ? nothing : started(count));
-      return count > 0;
-    } catch (e) {
-      _toast('Falló: $e');
-      return false;
-    } finally {
-      if (mounted) _load();
-    }
+    return () => _run(() async {
+      final count = await _actions.forceStop(packages);
+      return (
+        count == 0
+            ? 'Esas apps ya estaban cerradas.'
+            : 'Cerrando $count app(s)…',
+        count > 0,
+      );
+    });
   }
 
   /// Apps usadas en las últimas 6 h que el nivel elegido no deja libres.
@@ -237,25 +240,25 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
 
   /// Confirma y devuelve el borrado de caché app por app.
   Future<Work?> _clearCaches() async {
-    try {
-      if (!await _accessibilityReady()) return null;
-      if (!await _ask(
-        'Borrar caché app por app',
-        'Se abrirá Ajustes varias veces. No toques la pantalla mientras '
-            'trabaja. Para detenerlo, pulsa Inicio.\n\nNo se borran datos.',
-        'Empezar',
-      )) {
-        return null;
-      }
-    } catch (e) {
-      _toast('Falló: $e');
+    if (!await _confirmAccessible(
+      'Borrar caché app por app',
+      'Se abrirá Ajustes varias veces. No toques la pantalla mientras '
+          'trabaja. Para detenerlo, pulsa Inicio.\n\nNo se borran datos.',
+      'Empezar',
+    )) {
       return null;
     }
-    return () => _start(
-      () => _actions.autoClearCaches(_apps.map((a) => a.packageName).toList()),
-      (count) => 'Borrando la caché de $count app(s)…',
-      'Ninguna app tiene caché que valga la pena borrar.',
-    );
+    return () => _run(() async {
+      final count = await _actions.autoClearCaches(
+        _apps.map((a) => a.packageName).toList(),
+      );
+      return (
+        count == 0
+            ? 'Ninguna app tiene caché que valga la pena borrar.'
+            : 'Borrando la caché de $count app(s)…',
+        count > 0,
+      );
+    });
   }
 
   /// Bytes de caché o tiempo en pantalla; Android no da la RAM de otras apps.
@@ -482,7 +485,7 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
           _action(
             Icons.battery_saver,
             'Aplicar ahorro',
-            () => _run(_applySaving),
+            () => _run(() async => (await _applySaving(), true)),
           ),
         ],
       ),

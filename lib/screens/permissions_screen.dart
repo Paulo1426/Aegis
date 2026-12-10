@@ -55,18 +55,21 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   }
 
   Future<void> _refresh() async {
-    final location = await _attempt(() => Permission.locationWhenInUse.status);
-    final photos = await _attempt(
+    // Tres lecturas independientes: se piden todas antes de esperar
+    // cualquiera, para que corran a la vez en vez de una tras otra.
+    final location = _attempt(() => Permission.locationWhenInUse.status);
+    final photos = _attempt(
       () => PhotoManager.getPermissionState(
         requestOption: const PermissionRequestOption(),
       ),
     );
-    final special = await _attempt(loadSpecialAccess);
+    final special = _attempt(loadSpecialAccess);
+    final (loc, photo, acc) = (await location, await photos, await special);
     if (!mounted) return;
     setState(() {
-      _location = location?.isGranted ?? false;
-      _photos = photos?.hasAccess ?? false;
-      _special = special;
+      _location = loc?.isGranted ?? false;
+      _photos = photo?.hasAccess ?? false;
+      _special = acc;
     });
   }
 

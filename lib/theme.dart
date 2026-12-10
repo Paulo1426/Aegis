@@ -75,9 +75,10 @@ class Paleta extends ThemeExtension<Paleta> {
 
   /// Color de acento ajustado para usarlo en textos: en claro se oscurece
   /// para que lea mejor; en oscuro casi no cambia porque los acentos ya
-  /// contrastan.
-  Color tonoTexto(Color acento) =>
-      oscuro ? legible(acento) : Color.lerp(acento, tinta, 0.4)!;
+  /// contrastan. [strength] es cuánto se mezcla hacia el color de texto en
+  /// claro (menor = acento más vivo); no afecta al modo oscuro.
+  Color tonoTexto(Color acento, {double strength = 0.4}) =>
+      oscuro ? legible(acento) : Color.lerp(acento, tinta, strength)!;
 
   /// En oscuro aclara los colores muy apagados hasta que se vean sobre el
   /// fondo; en claro los deja igual.

@@ -151,33 +151,48 @@ class _Painter extends CustomPainter {
   static const _icon = 22.0;
   static const _gap = 10.0;
 
+  // Caché del texto medido: label/estilo/escala no cambian durante una
+  // animación (la misma instancia de _Painter pinta cada cuadro sin
+  // reconstruirse, por el `repaint` de arriba), así que se arma una sola vez
+  // por ancho en vez de volver a medir letra por letra en cada cuadro.
+  double? _cachedWidth;
+  late TextPainter _displayText;
+  late double _fontScale;
+  late List<TextPainter> _letterTexts;
+
   /// Avance de 0 a 1 de [t] dentro del tramo [from]..[to], suavizado.
   static double _part(double t, double from, double to) =>
       Curves.easeInOut.transform(((t - from) / (to - from)).clamp(0.0, 1.0));
 
-  TextPainter _text(String value, double fontScale, [double opacity = 1]) =>
-      TextPainter(
-        text: TextSpan(
-          text: value,
-          style: style.copyWith(
-            fontSize: style.fontSize! * fontScale,
-            color: style.color!.withValues(alpha: opacity),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-      )..layout();
+  TextPainter _text(String value, double fontScale) => TextPainter(
+    text: TextSpan(
+      text: value,
+      style: style.copyWith(fontSize: style.fontSize! * fontScale),
+    ),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+  )..layout();
+
+  void _layoutFor(double width) {
+    if (_cachedWidth == width) return;
+    _cachedWidth = width;
+    // Texto largo o letra grande: se reduce para que quepa.
+    final room = width - _icon - _gap - 32;
+    _fontScale = min(1.0, room / _text(label, 1).width);
+    _displayText = _text(label, _fontScale);
+    _letterTexts = [
+      for (var i = 0; i < label.length; i++) _text(label[i], _fontScale),
+    ];
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
+    _layoutFor(size.width);
     final t = eat.value;
     final f = finish.value;
     final center = size.center(Offset.zero);
 
-    // Texto largo o letra grande: se reduce para que quepa.
-    final room = size.width - _icon - _gap - 32;
-    final fontScale = min(1.0, room / _text(label, 1).width);
-    final text = _text(label, fontScale);
+    final text = _displayText;
     final left = center.dx - (_icon + _gap + text.width) / 2;
     final textAt = Offset(left + _icon + _gap, center.dy - text.height / 2);
 
@@ -228,7 +243,14 @@ class _Painter extends CustomPainter {
       text.paint(canvas, textAt);
     } else if (f > 0) {
       landed = label.length;
-      _text(label, fontScale, _part(f, 0.75, 1)).paint(canvas, textAt);
+      // Única parte con opacidad que cambia cuadro a cuadro: se aplica con
+      // una capa en vez de reconstruir el texto (ya cacheado) en cada una.
+      canvas.saveLayer(
+        textAt & text.size,
+        Paint()..color = Colors.white.withValues(alpha: _part(f, 0.75, 1)),
+      );
+      text.paint(canvas, textAt);
+      canvas.restore();
     } else {
       for (var i = 0; i < label.length; i++) {
         final start = 0.08 + i / label.length * 0.42;
@@ -248,7 +270,7 @@ class _Painter extends CustomPainter {
             from * ((1 - p) * (1 - p)) +
             over * (2 * (1 - p) * p) +
             mouth * (p * p);
-        final letter = _text(label[i], fontScale);
+        final letter = _letterTexts[i];
         canvas.save();
         canvas.translate(at.dx, at.dy);
         canvas.rotate(-1.4 * p);

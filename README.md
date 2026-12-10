@@ -143,5 +143,7 @@ Dependencias principales: `installed_apps`, `network_info_plus`, `dart_ping`, `p
 ```bash
 flutter pub get
 flutter test
-flutter build apk --release
+flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols
 ```
+
+El build de release ofusca el código y recorta lo que no se usa (`minifyEnabled`/`shrinkResources` en `android/app/build.gradle.kts`) y genera un APK por arquitectura en vez de uno universal. Guarda `build/symbols/` aparte: hace falta para leer los stack traces de un APK ofuscado.

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
+
 /// Tema "Yacht club" (petróleo, marrón, gris y blanco roto) sobre vidrio, con Plus Jakarta Sans
 /// (assets/fonts, licencia OFL). El menú de abajo del optimizador tiene sus
 /// propios colores.
@@ -13,7 +15,8 @@ class PalaisTheme {
   static const silver = Color(0xFFBBBDBC);
   static const ink = Color(0xFF181818);
   static const pureWhite = Color(0xFFFFFFFF);
-  static const paper = Color(0xFFF2F0EF);
+  // Mismo fondo claro que el resto de la app (AppColors.cloudMist).
+  static const paper = AppColors.cloudMist;
 
   static const _display = TextStyle(
     fontFamily: font,

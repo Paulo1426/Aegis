@@ -123,10 +123,8 @@ class _LiquidGlassBottomNavState extends State<LiquidGlassBottomNav> {
         ? (gotaClara ? AppColors.graphiteInk : AppColors.paperWhite)
         : widget.colores == null
         ? context.paleta.tintaSuave
-        // Apenas oscurecido: así las pestañas inactivas siguen vivas.
-        : context.paleta.oscuro
-        ? _colorDe(context, i)
-        : Color.lerp(widget.colores![i], context.paleta.tinta, 0.15)!;
+        // 0.15 en vez del 0.4 normal: así las pestañas inactivas siguen vivas.
+        : context.paleta.tonoTexto(widget.colores![i], strength: 0.15);
     return Semantics(
       selected: activa,
       button: true,
