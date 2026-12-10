@@ -51,6 +51,8 @@ Barre tu propia red WiFi y muestra, de cada equipo que responde:
 
 Úsalo solo en redes tuyas o en las que tengas permiso. No obtiene la dirección MAC: Android 10 o superior no lo permite.
 
+**Administrar router:** desde el ícono del router en la barra superior, Aegis detecta la IP de la puerta de enlace y abre el panel web del router en el navegador — ahí sí se ven todos los equipos con su MAC y su nombre. Incluye el usuario y la contraseña de fábrica de las marcas más comunes (TP-Link, Netgear, Asus, D-Link, Linksys, Huawei, Tenda, MikroTik, Zyxel, Vodafone/EasyBox); si no coinciden con tu router, se escriben a mano en el mismo campo.
+
 ---
 
 ## ⚡ Optimizador
@@ -83,8 +85,9 @@ Tres pestañas, cada una con su gráfico y su lista de apps:
 <table>
 <tr>
 <td align="center"><img src="https://github.com/Paulo1426/Aegis/raw/main/docs/capturas/menu.png" alt="Menú principal" width="230"><br><sub><b>Menú principal</b></sub></td>
-<td align="center"><img src="https://github.com/Paulo1426/Aegis/raw/main/docs/capturas/optimizador.png" alt="Optimizador, pestaña Caché" width="230"><br><sub><b>Optimizador</b></sub></td>
+<td align="center"><img src="https://github.com/Paulo1426/Aegis/raw/main/docs/capturas/optimizador.png" alt="Optimizador, pestaña Batería" width="230"><br><sub><b>Optimizador</b></sub></td>
 <td align="center"><img src="https://github.com/Paulo1426/Aegis/raw/main/docs/capturas/limpiador.png" alt="Gráfico del almacenamiento" width="230"><br><sub><b>Limpiador de archivos</b></sub></td>
+<td align="center"><img src="https://github.com/Paulo1426/Aegis/raw/main/docs/capturas/router.png" alt="Administrar router" width="230"><br><sub><b>Administrar router</b></sub></td>
 </tr>
 </table>
 
@@ -135,7 +138,7 @@ android/app/src/main/kotlin/
   CacheCleanerService.kt  servicio de accesibilidad
 ```
 
-Dependencias principales: `installed_apps`, `network_info_plus`, `dart_ping`, `photo_manager` y `crypto`.
+Dependencias principales: `installed_apps`, `network_info_plus`, `dart_ping`, `photo_manager`, `crypto` y `url_launcher`.
 
 ```bash
 flutter pub get
