@@ -34,17 +34,21 @@ class Paleta extends ThemeExtension<Paleta> {
     required this.brillo,
   });
 
+  // Tema "catedral": papel de bosque teñido oscuro, tinta marfil, acento
+  // salvia. Sigue llamándose "claro" (es el único que de verdad se usa: ver
+  // PaletaDeContexto más abajo) para no tocar esa referencia en todo el
+  // archivo; pero visualmente es un tema oscuro.
   static const claro = Paleta(
-    oscuro: false,
-    fondo: AppColors.cloudMist,
-    superficie: AppColors.paperWhite,
-    tinta: AppColors.graphiteInk,
-    tintaSuave: AppColors.slatePencil,
-    borde: AppColors.cloudEdge,
-    apagado: AppColors.ashMist,
-    ventana: AppColors.appWindow,
-    vidrio: Colors.white,
-    brillo: Colors.white,
+    oscuro: true,
+    fondo: Color(0xFF143930), // Forest paper
+    superficie: Color(0xFF12332B), // Deep forest (recess)
+    tinta: Color(0xFFF8F2DE), // Warm ivory
+    tintaSuave: Color(0xFFBEAD89), // Old gold (metadatos)
+    borde: Color(0xFF456859), // Muted sage engraving
+    apagado: Color(0xFF5C6B63),
+    ventana: Color(0xFF12332B),
+    vidrio: Color(0xFF12332B),
+    brillo: Color(0xFF5A7C6B), // Línea sage para el brillo del borde
   );
 
   static const noche = Paleta(

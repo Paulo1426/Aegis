@@ -4,6 +4,7 @@ import '../theme/palais_theme.dart';
 import 'device_list_screen.dart';
 import 'file_cleaner_screen.dart';
 import 'optimizer_screen.dart';
+import '../widgets/arch_linework.dart';
 import '../widgets/liquid_glass/liquid_background.dart';
 import '../widgets/liquid_glass/liquid_glass_card.dart';
 
@@ -42,7 +43,20 @@ class HomeMenuScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const Expanded(child: Center(child: _AnimatedBrand())),
+                Expanded(
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: ArchLinework(color: PalaisTheme.teal),
+                        ),
+                      ),
+                      const _AnimatedBrand(),
+                    ],
+                  ),
+                ),
                 _ModuleCard(
                   icon: Icons.wifi_find,
                   blobColor: PalaisTheme.teal,
@@ -135,12 +149,14 @@ class _AnimatedBrandState extends State<_AnimatedBrand>
           ),
         ),
         const SizedBox(height: 16),
-        Text(
+        const Text(
           'Protege, optimiza y limpia tu equipo',
           textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(color: PalaisTheme.teal),
+          style: TextStyle(
+            fontFamily: PalaisTheme.signatureFont,
+            fontSize: 26,
+            color: PalaisTheme.ink,
+          ),
         ),
       ],
     );

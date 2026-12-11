@@ -18,7 +18,11 @@ const _ram = 0, _cache = 1, _battery = 2;
 
 // Color de la gota en cada pestaña; sus botones usan el mismo.
 // Propios y vivos: no cambian con el tema del resto de la app.
-const _colors = [Color(0xFF2563EB), Color(0xFFFF6D00), Color(0xFF16A34A)];
+// RAM: sage; Caché: terracota; Batería: pizarra violeta — misma paleta
+// "catedral" del resto de la app; los tres son oscuros a propósito (el botón
+// de cada pestaña lleva texto blanco encima, y el oro de la paleta es solo
+// para metadatos, no para rellenar botones).
+const _colors = [Color(0xFF456859), Color(0xFF7A4B3A), Color(0xFF3F455F)];
 
 /// Módulo 2 (ver ESPECIFICACION.md): RAM, caché y batería, elegidas en la barra
 /// de abajo. El gráfico y los botones quedan fijos; solo se desliza la lista.

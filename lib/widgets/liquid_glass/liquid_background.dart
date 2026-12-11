@@ -107,7 +107,15 @@ class _BlobsPainter extends CustomPainter {
         radius,
         Paint()
           ..shader = RadialGradient(
-            colors: [color.withValues(alpha: 0.2), color.withValues(alpha: 0)],
+            // Tres paradas en vez de dos: sobre un fondo oscuro, un
+            // degradado de solo 2 colores se ve con una veta marcada
+            // (banding); con una parada intermedia el ojo ya no la nota.
+            colors: [
+              color.withValues(alpha: 0.2),
+              color.withValues(alpha: 0.08),
+              color.withValues(alpha: 0),
+            ],
+            stops: const [0, 0.6, 1],
           ).createShader(Rect.fromCircle(center: center, radius: radius)),
       );
     }

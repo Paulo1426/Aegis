@@ -3,6 +3,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../models/device.dart';
 import '../providers/scan_provider.dart';
+import '../theme/palais_theme.dart';
 import '../widgets/liquid_glass/liquid_background.dart';
 import '../widgets/liquid_glass/liquid_glass_card.dart';
 import '../widgets/radar_pulse.dart';
@@ -200,7 +201,17 @@ class _DeviceDetail extends StatelessWidget {
                   ListTile(
                     dense: true,
                     title: Text(label),
-                    subtitle: SelectableText(value),
+                    // "Visto" es una fecha: metadato, con el tipo y color de
+                    // metadato de la paleta (oro + Old Standard TT).
+                    subtitle: label == 'Visto'
+                        ? SelectableText(
+                            value,
+                            style: const TextStyle(
+                              fontFamily: PalaisTheme.metaFont,
+                              color: PalaisTheme.gold,
+                            ),
+                          )
+                        : SelectableText(value),
                   ),
               ],
             ),
