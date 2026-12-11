@@ -419,6 +419,10 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // Nada de recorrer apps instaladas aquí: eso tarda (ver cacheSizes/
+    // appStats en el resto del archivo); "usage" debe responder al toque,
+    // la caché total ya se puede sacar en Dart sumando "appCaches", que se
+    // pide aparte y en paralelo.
     private fun readUsage(): Map<String, Any?> {
         val memory = ActivityManager.MemoryInfo()
         activityManager().getMemoryInfo(memory)
@@ -428,27 +432,11 @@ class MainActivity : FlutterActivity() {
         // ~33 GB que el usuario nunca puede usar); el StatFs de la partición
         // de datos coincide con lo que reporta "df" y es lo que el usuario
         // realmente tiene disponible.
-        val total = disk.totalBytes
-        var cache: Long? = null
-        val cacheSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
-                // Igual que "apps" en readBreakdown(): el agregado de
-                // queryStatsForUser() puede venir inflado, se suma app por app.
-                cache = cacheSizes(
-                    packageManager.getInstalledApplications(0).map { it.packageName },
-                ).values.sum()
-            } catch (e: Exception) {
-                // Sin "Acceso a datos de uso" lanza SecurityException: cache = null.
-            }
-        }
         return mapOf(
             "ramTotal" to memory.totalMem,
             "ramAvailable" to memory.availMem,
-            "storageTotal" to total,
+            "storageTotal" to disk.totalBytes,
             "storageFree" to disk.availableBytes,
-            "cache" to cache,
-            "cacheSupported" to cacheSupported,
             "canCloseApps" to (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE),
             "battery" to getSystemService(BatteryManager::class.java)
                 .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),

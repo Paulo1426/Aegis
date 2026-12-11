@@ -293,10 +293,20 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
     });
   }
 
+  // Caché total: no la da "usage" (recorrer todas las apps instaladas ahí
+  // tardaba mucho y bloqueaba también RAM/batería); se saca de la misma
+  // suma que ya llega aparte, en paralelo, por app (ver _load).
+  int? get _totalCache => _cacheByApp?.values.fold<int>(0, (sum, v) => sum + v);
+
   Widget _chart(DeviceUsage usage) {
     const gib = 1024 * 1024 * 1024;
     // El almacenamiento se anuncia en GB decimales, como en la caja del equipo.
     const gb = 1000 * 1000 * 1000;
+    final split = splitCache(
+      total: usage.storageTotal,
+      free: usage.storageFree,
+      cache: _totalCache ?? 0,
+    );
     return switch (_tab) {
       _ram => UsageCard(
         title: 'RAM',
@@ -312,8 +322,8 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
         total: usage.storageTotal,
         format: (v) => '${(v / gb).toStringAsFixed(1)} GB',
         parts: [
-          ('Usado', usage.storageUsed, PalaisTheme.teal),
-          if (usage.cache != null) ('Caché', usage.cacheShown, _colors[_cache]),
+          ('Usado', split.used, PalaisTheme.teal),
+          if (_totalCache != null) ('Caché', split.cacheShown, _colors[_cache]),
           ('Disponible', usage.storageFree, PalaisTheme.silver),
         ],
       ),
@@ -354,7 +364,7 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
       (sum, a) => sum + (values?[a.packageName] ?? 0),
     );
     // El 100 %: la caché total del equipo o el tiempo en pantalla sumado.
-    final whole = _tab == _cache ? max(listed, _usage?.cache ?? 0) : listed;
+    final whole = _tab == _cache ? max(listed, _totalCache ?? 0) : listed;
     if (apps.isEmpty && !_reading) {
       return Center(
         child: Text(switch (_tab) {

@@ -13,8 +13,6 @@ class DeviceUsage {
     required this.storageFree,
     this.battery = 0,
     this.canCloseApps = true,
-    this.cache,
-    this.cacheSupported = true,
   });
 
   final int ramTotal;
@@ -25,16 +23,19 @@ class DeviceUsage {
   final int battery;
   // Desde Android 14 una app no puede cerrar los procesos de otras.
   final bool canCloseApps;
-  // Caché de todas las apps; null sin "Acceso a datos de uso".
-  final int? cache;
-  // Android 8 o superior.
-  final bool cacheSupported;
 
   int get ramUsed => max(0, ramTotal - ramAvailable);
+}
 
-  // Las tres porciones del almacenamiento suman el total sin solaparse.
-  int get cacheShown => min(cache ?? 0, max(0, storageTotal - storageFree));
-  int get storageUsed => max(0, storageTotal - storageFree - cacheShown);
+/// Las tres porciones de un total (usado, caché, libre) sin solaparse: el
+/// caché nunca deja "usado" en negativo, aunque sea mayor que total-libre.
+({int used, int cacheShown}) splitCache({
+  required int total,
+  required int free,
+  required int cache,
+}) {
+  final cacheShown = min(cache, max(0, total - free));
+  return (used: max(0, total - free - cacheShown), cacheShown: cacheShown);
 }
 
 Future<DeviceUsage> loadDeviceUsage() async {
@@ -46,8 +47,6 @@ Future<DeviceUsage> loadDeviceUsage() async {
     storageFree: data['storageFree']! as int,
     battery: data['battery']! as int,
     canCloseApps: data['canCloseApps']! as bool,
-    cache: data['cache'] as int?,
-    cacheSupported: data['cacheSupported']! as bool,
   );
 }
 

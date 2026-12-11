@@ -10,12 +10,12 @@ void main() {
     ramAvailable: 3000,
     storageTotal: 1000,
     storageFree: 300,
-    cache: 100,
   );
 
   test('usado, caché y disponible suman el total', () {
     expect(base.ramUsed, 5000);
-    expect(base.storageUsed + base.cacheShown + base.storageFree, 1000);
+    final split = splitCache(total: 1000, free: 300, cache: 100);
+    expect(split.used + split.cacheShown + 300, 1000);
   });
 
   test('una caché mayor que lo ocupado no deja valores negativos', () {
@@ -24,11 +24,11 @@ void main() {
       ramAvailable: 2,
       storageTotal: 1000,
       storageFree: 900,
-      cache: 500,
     );
     expect(odd.ramUsed, 0);
-    expect(odd.cacheShown, 100);
-    expect(odd.storageUsed, 0);
+    final split = splitCache(total: 1000, free: 900, cache: 500);
+    expect(split.cacheShown, 100);
+    expect(split.used, 0);
   });
 
   testWidgets('la barra escribe el total y cada parte', (tester) async {
