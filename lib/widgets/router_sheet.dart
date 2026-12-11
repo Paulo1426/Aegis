@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../models/router_brand.dart';
+import '../screens/router_web_screen.dart';
 
 /// Hoja inferior para administrar el router: abre su panel web (donde sí se
 /// ven los equipos con su MAC y su nombre) y sugiere usuario/contraseña de
@@ -53,18 +53,12 @@ class _RouterSheetState extends State<RouterSheet> {
     ).showSnackBar(SnackBar(content: Text('$label copiado')));
   }
 
-  Future<void> _open() async {
+  void _open() {
     final ip = _ip.text.trim();
     if (ip.isEmpty) return;
-    final ok = await launchUrl(
-      Uri.parse('http://$ip'),
-      mode: LaunchMode.externalApplication,
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => RouterWebScreen(url: 'http://$ip')),
     );
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo abrir el panel del router.')),
-      );
-    }
   }
 
   @override
@@ -88,7 +82,7 @@ class _RouterSheetState extends State<RouterSheet> {
               ),
               const SizedBox(height: 4),
               const Text(
-                'Abre el panel de tu router en el navegador: ahí se ven '
+                'Abre el panel de tu router dentro de la app: ahí se ven '
                 'todos los equipos conectados, con su MAC y su nombre.',
               ),
               const SizedBox(height: 16),

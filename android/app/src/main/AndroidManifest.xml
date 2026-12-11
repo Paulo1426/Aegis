@@ -36,7 +36,10 @@
     <application
         android:label="Aegis"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
+        <!-- El panel del router vive en http:// dentro de la red local
+             (192.168.x.x): sin esto el WebView lo bloquea. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
