@@ -85,23 +85,8 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
-    # Tema "catedral": Almendra (título), Cormorant Garamond (cuerpo/nav),
-    # Old Standard TT (fechas/atajos) y Pinyon Script (firma).
-    - family: Almendra
-      fonts:
-        - asset: assets/fonts/Almendra-Regular.ttf
-    - family: CormorantGaramond
-      fonts:
-        - asset: assets/fonts/CormorantGaramond.ttf
-        - asset: assets/fonts/CormorantGaramond-Italic.ttf
-          style: italic
-    - family: OldStandardTT
-      fonts:
-        - asset: assets/fonts/OldStandard-Regular.ttf
-    - family: PinyonScript
-      fonts:
-        - asset: assets/fonts/PinyonScript-Regular.ttf
-    # Tema claro "editorial": Instrument Serif (títulos) y DM Sans (resto).
+    # Tema "editorial": Instrument Serif (títulos) y DM Sans (resto), en los
+    # dos colores (claro/oscuro) del mismo diseño.
     - family: InstrumentSerif
       fonts:
         - asset: assets/fonts/InstrumentSerif-Regular.ttf

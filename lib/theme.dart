@@ -49,19 +49,19 @@ class Paleta extends ThemeExtension<Paleta> {
     brillo: Color(0xFFFBBF0D), // Golden frame
   );
 
-  // Tema oscuro "catedral" (Haleys.design): papel de bosque teñido, tinta
-  // marfil, acento salvia.
+  // Tema oscuro: el mismo diseño "editorial" de arriba, invertido (el
+  // "closing ink band" de la guía) en vez de un diseño aparte.
   static const noche = Paleta(
     oscuro: true,
-    fondo: Color(0xFF143930), // Forest paper
-    superficie: Color(0xFF12332B), // Deep forest (recess)
-    tinta: Color(0xFFF8F2DE), // Warm ivory
-    tintaSuave: Color(0xFFBEAD89), // Old gold (metadatos)
-    borde: Color(0xFF456859), // Muted sage engraving
-    apagado: Color(0xFF5C6B63),
-    ventana: Color(0xFF12332B),
-    vidrio: Color(0xFF12332B),
-    brillo: Color(0xFF5A7C6B), // Línea sage para el brillo del borde
+    fondo: Color(0xFF111118), // Near-black ink
+    superficie: Color(0xFF1C1C24),
+    tinta: Color(0xFFFFFFFF),
+    tintaSuave: Color(0xFF9A9AA0), // Gris suave legible sobre el fondo oscuro
+    borde: Color(0xFF2C2B31),
+    apagado: Color(0xFF55555C),
+    ventana: Color(0xFF1C1C24),
+    vidrio: Color(0xFF1C1C24),
+    brillo: Color(0xFFFBBF0D), // Golden frame, igual que en claro
   );
 
   final bool oscuro;

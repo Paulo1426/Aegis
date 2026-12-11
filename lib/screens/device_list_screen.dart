@@ -3,7 +3,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../models/device.dart';
 import '../providers/scan_provider.dart';
-import '../theme/palais_theme.dart';
+import '../theme.dart';
 import '../widgets/liquid_glass/liquid_background.dart';
 import '../widgets/liquid_glass/liquid_glass_card.dart';
 import '../widgets/radar_pulse.dart';
@@ -201,27 +201,16 @@ class _DeviceDetail extends StatelessWidget {
                   ListTile(
                     dense: true,
                     title: Text(label),
-                    // "Visto" es una fecha: metadato, con el tipo y color de
-                    // metadato de la paleta (solo el tema oscuro define uno
-                    // propio; en el claro basta con el texto secundario).
+                    // "Visto" es una fecha: metadato, con el color de texto
+                    // secundario de la paleta en vez del principal.
                     subtitle: label == 'Visto'
                         ? Builder(
-                            builder: (context) {
-                              final oscuro =
-                                  Theme.of(context).brightness ==
-                                  Brightness.dark;
-                              return SelectableText(
-                                value,
-                                style: TextStyle(
-                                  fontFamily: oscuro
-                                      ? PalaisTheme.metaFont
-                                      : null,
-                                  color: oscuro
-                                      ? PalaisTheme.gold
-                                      : PalaisTheme.mutedGray,
-                                ),
-                              );
-                            },
+                            builder: (context) => SelectableText(
+                              value,
+                              style: TextStyle(
+                                color: context.paleta.tintaSuave,
+                              ),
+                            ),
                           )
                         : SelectableText(value),
                   ),

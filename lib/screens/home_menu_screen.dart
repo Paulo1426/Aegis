@@ -5,7 +5,6 @@ import 'device_list_screen.dart';
 import 'file_cleaner_screen.dart';
 import 'optimizer_screen.dart';
 import 'settings_screen.dart';
-import '../widgets/arch_linework.dart';
 import '../widgets/liquid_glass/liquid_background.dart';
 import '../widgets/liquid_glass/liquid_glass_card.dart';
 
@@ -54,23 +53,7 @@ class HomeMenuScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                Expanded(
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // El arco gótico es del tema oscuro "catedral": en el
-                      // claro ("editorial") no pega con ese lenguaje visual.
-                      if (Theme.of(context).brightness == Brightness.dark)
-                        Positioned.fill(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: ArchLinework(color: PalaisTheme.teal),
-                          ),
-                        ),
-                      const _AnimatedBrand(),
-                    ],
-                  ),
-                ),
+                const Expanded(child: Center(child: _AnimatedBrand())),
                 _ModuleCard(
                   icon: Icons.wifi_find,
                   blobColor: PalaisTheme.teal,
@@ -164,23 +147,16 @@ class _AnimatedBrandState extends State<_AnimatedBrand>
         ),
         const SizedBox(height: 16),
         Builder(
-          builder: (context) {
-            final oscuro = Theme.of(context).brightness == Brightness.dark;
-            return Text(
-              'Protege, optimiza y limpia tu equipo',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                // El tema oscuro tiene firma cursiva; el claro no define una,
-                // así que ahí basta con una itálica serif discreta.
-                fontFamily: oscuro
-                    ? PalaisTheme.signatureFont
-                    : PalaisTheme.displayClaro,
-                fontStyle: oscuro ? null : FontStyle.italic,
-                fontSize: oscuro ? 26 : 22,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            );
-          },
+          builder: (context) => Text(
+            'Protege, optimiza y limpia tu equipo',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: PalaisTheme.display,
+              fontStyle: FontStyle.italic,
+              fontSize: 22,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
         ),
       ],
     );

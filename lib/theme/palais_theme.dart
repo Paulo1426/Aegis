@@ -2,100 +2,83 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// Dos temas: "catedral" (Haleys.design, oscuro) y "editorial" (André
-/// Cândido, claro). Los acentos de marca (teal/brown/silver) son los mismos
-/// en los dos: solo cambian fondo, tinta y tipografía. El menú de abajo del
-/// optimizador tiene sus propios colores.
+/// Un solo diseño "editorial" (André Cândido): Instrument Serif para
+/// títulos, DM Sans para el resto, acento oro muy puntual. Claro y oscuro
+/// son el mismo diseño con los colores invertidos (ver Paleta en
+/// theme.dart), no dos diseños distintos. El menú de abajo del optimizador
+/// tiene sus propios colores.
 class PalaisTheme {
   PalaisTheme._();
 
+  static const font = 'DMSans';
+  static const display = 'InstrumentSerif';
+
   // Acentos de marca: salvia, terracota y verde grisáceo apagado, iguales en
-  // ambos temas (se ven bien tanto sobre blanco como sobre el bosque oscuro).
+  // ambos temas (solo tiñen íconos pequeños, no chocan con ninguno de los
+  // dos fondos).
   static const teal = Color(0xFF456859);
   static const brown = Color(0xFF7A4B3A);
   static const silver = Color(0xFF7C8D83);
+  static const goldRule = Color(0xFFFBBF0D); // Acento oro de la guía
 
-  // --- Tema oscuro "catedral": Almendra + Cormorant Garamond ---
-  static const font = 'CormorantGaramond';
-  static const display = 'Almendra';
-  static const metaFont = 'OldStandardTT';
-  static const signatureFont = 'PinyonScript';
+  static ThemeData get light => _build(Paleta.claro);
+  static ThemeData get dark => _build(Paleta.noche);
 
-  // El oro de la guía es solo para metadatos (fechas, categorías): nunca
-  // relleno de botón ni ícono grande, para no perder contraste.
-  static const gold = Color(0xFFBEAD89);
-  static const ink = Color(0xFFF8F2DE); // Marfil cálido: texto por defecto
-  static const pureWhite = Color(0xFFF8F2DE); // Marfil sobre el acento salvia
-  static const paper = Color(0xFF143930); // Papel de bosque oscuro
-  static const recess = Color(0xFF12332B); // Fondo recesado (tarjetas, campos)
-
-  static const _display = TextStyle(
-    fontFamily: display,
-    fontWeight: FontWeight.normal,
-    color: ink,
-  );
-
-  static ThemeData get dark {
+  static ThemeData _build(Paleta p) {
+    final displayStyle = TextStyle(
+      fontFamily: display,
+      fontWeight: FontWeight.normal,
+      color: p.tinta,
+    );
     final base = ThemeData(
       useMaterial3: true,
       fontFamily: font,
-      brightness: Brightness.dark,
-      colorScheme: const ColorScheme.dark(
-        primary: teal,
-        onPrimary: pureWhite,
-        secondary: brown,
-        onSecondary: pureWhite,
+      brightness: p.oscuro ? Brightness.dark : Brightness.light,
+      colorScheme: ColorScheme(
+        brightness: p.oscuro ? Brightness.dark : Brightness.light,
+        primary: p.tinta,
+        onPrimary: p.fondo,
+        secondary: goldRule,
+        onSecondary: p.fondo,
         tertiary: silver,
-        onTertiary: ink,
-        surface: paper,
-        onSurface: ink,
-        error: Color(0xFFD1495B),
-        onError: pureWhite,
+        onTertiary: p.tinta,
+        surface: p.fondo,
+        onSurface: p.tinta,
+        error: const Color(0xFFD1495B),
+        onError: Colors.white,
       ),
       // Transparente: el fondo líquido de cada pantalla se ve detrás.
       scaffoldBackgroundColor: Colors.transparent,
     );
 
     return base.copyWith(
-      extensions: const [Paleta.noche],
+      extensions: [p],
       textTheme: base.textTheme
-          .apply(bodyColor: ink, displayColor: ink)
+          .apply(bodyColor: p.tinta, displayColor: p.tinta)
           .copyWith(
-            headlineLarge: _display.copyWith(
-              fontSize: 32,
-              letterSpacing: -0.8,
-              height: 1.05,
-            ),
-            headlineMedium: _display.copyWith(
-              fontSize: 24,
-              letterSpacing: -0.5,
-              height: 1.1,
-            ),
-            titleLarge: _display.copyWith(
-              fontSize: 20,
-              letterSpacing: -0.2,
-              height: 1.2,
-            ),
-            labelLarge: const TextStyle(
+            headlineLarge: displayStyle.copyWith(fontSize: 32, height: 1.1),
+            headlineMedium: displayStyle.copyWith(fontSize: 24, height: 1.1),
+            titleLarge: displayStyle.copyWith(fontSize: 22, height: 1.2),
+            labelLarge: TextStyle(
               fontFamily: font,
               letterSpacing: 0.2,
               fontWeight: FontWeight.w600,
-              color: ink,
+              color: p.tinta,
             ),
           ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
-        foregroundColor: ink,
+        foregroundColor: p.tinta,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: _display.copyWith(fontSize: 22, letterSpacing: -0.3),
+        titleTextStyle: displayStyle.copyWith(fontSize: 24),
       ),
-      listTileTheme: const ListTileThemeData(textColor: ink),
+      listTileTheme: ListTileThemeData(textColor: p.tinta),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: teal,
-          foregroundColor: pureWhite,
+          backgroundColor: p.tinta,
+          foregroundColor: p.fondo,
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(32),
@@ -110,8 +93,8 @@ class PalaisTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: gold,
-          side: const BorderSide(color: gold, width: 2),
+          foregroundColor: p.tinta,
+          side: BorderSide(color: p.tinta, width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(32),
@@ -124,174 +107,38 @@ class PalaisTheme {
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: ink),
+        style: TextButton.styleFrom(foregroundColor: p.tinta),
       ),
       chipTheme: base.chipTheme.copyWith(
-        backgroundColor: silver.withValues(alpha: 0.3),
-        side: BorderSide(color: teal.withValues(alpha: 0.5)),
+        backgroundColor: p.ventana,
+        side: BorderSide(color: p.borde),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        labelStyle: const TextStyle(fontFamily: font, color: ink),
+        labelStyle: TextStyle(fontFamily: font, color: p.tinta),
       ),
-      inputDecorationTheme: const InputDecorationTheme(
+      inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: recess,
+        fillColor: p.ventana,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-          borderSide: BorderSide(color: teal),
+          borderRadius: const BorderRadius.all(Radius.circular(8)),
+          borderSide: BorderSide(color: p.borde),
         ),
       ),
-      dividerTheme: const DividerThemeData(
-        color: Color(0x33456859),
-        thickness: 1,
-      ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: teal,
-        foregroundColor: pureWhite,
+      dividerTheme: DividerThemeData(color: p.borde, thickness: 1),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: p.tinta,
+        foregroundColor: p.fondo,
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
-          selectedBackgroundColor: teal,
-          selectedForegroundColor: pureWhite,
-          foregroundColor: ink,
-          side: const BorderSide(color: teal),
+          selectedBackgroundColor: p.tinta,
+          selectedForegroundColor: p.fondo,
+          foregroundColor: p.tinta,
+          side: BorderSide(color: p.tinta),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: recess,
-        contentTextStyle: const TextStyle(fontFamily: font, color: pureWhite),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-    );
-  }
-
-  // --- Tema claro "editorial" (André Cândido): Instrument Serif + DM Sans ---
-  static const fontClaro = 'DMSans';
-  static const displayClaro = 'InstrumentSerif';
-  static const inkClaro = Color(0xFF111118); // Near-black ink
-  static const mutedGray = Color(0xFF7C7C7C);
-  static const goldRule = Color(0xFFFBBF0D); // Golden frame
-  static const warmPaper = Color(0xFFF7F5F1);
-
-  static const _displayClaro = TextStyle(
-    fontFamily: displayClaro,
-    fontWeight: FontWeight.normal,
-    color: inkClaro,
-  );
-
-  static ThemeData get light {
-    final base = ThemeData(
-      useMaterial3: true,
-      fontFamily: fontClaro,
-      brightness: Brightness.light,
-      colorScheme: const ColorScheme.light(
-        primary: inkClaro,
-        onPrimary: Colors.white,
-        secondary: teal,
-        onSecondary: Colors.white,
-        tertiary: silver,
-        onTertiary: inkClaro,
-        surface: Colors.white,
-        onSurface: inkClaro,
-        error: Color(0xFFD1495B),
-        onError: Colors.white,
-      ),
-      scaffoldBackgroundColor: Colors.transparent,
-    );
-
-    return base.copyWith(
-      extensions: const [Paleta.claro],
-      textTheme: base.textTheme
-          .apply(bodyColor: inkClaro, displayColor: inkClaro)
-          .copyWith(
-            headlineLarge: _displayClaro.copyWith(fontSize: 32, height: 1.1),
-            headlineMedium: _displayClaro.copyWith(fontSize: 24, height: 1.1),
-            titleLarge: _displayClaro.copyWith(fontSize: 22, height: 1.2),
-            labelLarge: const TextStyle(
-              fontFamily: fontClaro,
-              letterSpacing: 0.2,
-              fontWeight: FontWeight.w600,
-              color: inkClaro,
-            ),
-          ),
-      appBarTheme: AppBarTheme(
-        backgroundColor: Colors.transparent,
-        foregroundColor: inkClaro,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-        titleTextStyle: _displayClaro.copyWith(fontSize: 24),
-      ),
-      listTileTheme: const ListTileThemeData(textColor: inkClaro),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: inkClaro,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(32),
-          ),
-          textStyle: const TextStyle(
-            fontFamily: fontClaro,
-            letterSpacing: 0.2,
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
-          ),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: inkClaro,
-          side: const BorderSide(color: inkClaro, width: 1.5),
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(32),
-          ),
-          textStyle: const TextStyle(
-            fontFamily: fontClaro,
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
-          ),
-        ),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: inkClaro),
-      ),
-      chipTheme: base.chipTheme.copyWith(
-        backgroundColor: warmPaper,
-        side: const BorderSide(color: Color(0xFFEAECEE)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        labelStyle: const TextStyle(fontFamily: fontClaro, color: inkClaro),
-      ),
-      inputDecorationTheme: const InputDecorationTheme(
-        filled: true,
-        fillColor: warmPaper,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-          borderSide: BorderSide(color: Color(0xFFEAECEE)),
-        ),
-      ),
-      dividerTheme: const DividerThemeData(
-        color: Color(0xFFBDBDBD),
-        thickness: 1,
-      ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: inkClaro,
-        foregroundColor: Colors.white,
-      ),
-      segmentedButtonTheme: SegmentedButtonThemeData(
-        style: SegmentedButton.styleFrom(
-          selectedBackgroundColor: inkClaro,
-          selectedForegroundColor: Colors.white,
-          foregroundColor: inkClaro,
-          side: const BorderSide(color: inkClaro),
-        ),
-      ),
-      snackBarTheme: SnackBarThemeData(
-        backgroundColor: inkClaro,
-        contentTextStyle: const TextStyle(
-          fontFamily: fontClaro,
-          color: Colors.white,
-        ),
+        backgroundColor: p.tinta,
+        contentTextStyle: TextStyle(fontFamily: font, color: p.fondo),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
