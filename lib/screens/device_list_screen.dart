@@ -105,10 +105,23 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
           ScanState.idle => const Center(
             child: RadarPulse(active: true, icon: Icons.wifi),
           ),
+          // El único error posible aquí es no tener WiFi: no es una falla
+          // real de la app, así que se ve como el resto de los estados
+          // vacíos (ícono + texto), no como un error en rojo.
           ScanState.error => Center(
-            child: Text(
-              'Error: ${_provider.errorMessage}',
-              style: const TextStyle(color: Colors.red),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const RadarPulse(active: false, icon: Icons.wifi_off),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Text(
+                    _provider.errorMessage ?? '',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ],
             ),
           ),
           ScanState.scanning || ScanState.done =>
