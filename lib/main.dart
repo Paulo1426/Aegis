@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'screens/home_menu_screen.dart';
 import 'screens/permissions_screen.dart';
 import 'services/device_usage.dart';
+import 'services/theme_mode_service.dart';
 import 'theme/palais_theme.dart';
 
 Future<void> main() async {
@@ -13,6 +14,7 @@ Future<void> main() async {
   } catch (_) {
     // Sin respuesta nativa se entra directo al menú.
   }
+  await loadThemeMode();
   runApp(MyApp(firstRun: firstRun));
 }
 
@@ -23,11 +25,16 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Aegis',
-      debugShowCheckedModeBanner: false,
-      theme: PalaisTheme.light,
-      home: firstRun ? const PermissionsScreen() : const HomeMenuScreen(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeModeNotifier,
+      builder: (context, mode, _) => MaterialApp(
+        title: 'Aegis',
+        debugShowCheckedModeBanner: false,
+        theme: PalaisTheme.light,
+        darkTheme: PalaisTheme.dark,
+        themeMode: mode,
+        home: firstRun ? const PermissionsScreen() : const HomeMenuScreen(),
+      ),
     );
   }
 }

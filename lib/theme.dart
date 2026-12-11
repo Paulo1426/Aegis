@@ -34,11 +34,24 @@ class Paleta extends ThemeExtension<Paleta> {
     required this.brillo,
   });
 
-  // Tema "catedral": papel de bosque teñido oscuro, tinta marfil, acento
-  // salvia. Sigue llamándose "claro" (es el único que de verdad se usa: ver
-  // PaletaDeContexto más abajo) para no tocar esa referencia en todo el
-  // archivo; pero visualmente es un tema oscuro.
+  // Tema claro "editorial" (André Cândido): papel blanco, tinta casi negra,
+  // acento oro/amarillo eléctrico muy puntual.
   static const claro = Paleta(
+    oscuro: false,
+    fondo: Color(0xFFFFFFFF),
+    superficie: Color(0xFFFFFFFF),
+    tinta: Color(0xFF111118), // Near-black ink
+    tintaSuave: Color(0xFF7C7C7C), // Muted gray
+    borde: Color(0xFFEAECEE), // Pale navigation edge
+    apagado: Color(0xFFBDBDBD),
+    ventana: Color(0xFFF7F5F1), // Warm paper
+    vidrio: Color(0xFFFFFFFF),
+    brillo: Color(0xFFFBBF0D), // Golden frame
+  );
+
+  // Tema oscuro "catedral" (Haleys.design): papel de bosque teñido, tinta
+  // marfil, acento salvia.
+  static const noche = Paleta(
     oscuro: true,
     fondo: Color(0xFF143930), // Forest paper
     superficie: Color(0xFF12332B), // Deep forest (recess)
@@ -49,20 +62,6 @@ class Paleta extends ThemeExtension<Paleta> {
     ventana: Color(0xFF12332B),
     vidrio: Color(0xFF12332B),
     brillo: Color(0xFF5A7C6B), // Línea sage para el brillo del borde
-  );
-
-  static const noche = Paleta(
-    oscuro: true,
-    fondo: Color(0xFF121417),
-    superficie: Color(0xFF1E2126),
-    tinta: Color(0xFFECEEF0),
-    tintaSuave: Color(0xFFA4AAB0),
-    borde: Color(0xFF353A42),
-    apagado: Color(0xFF6B7178),
-    ventana: Color(0xFF1A1D21),
-    // Vidrio ahumado: mismas opacidades que el claro, sobre gris oscuro.
-    vidrio: Color(0xFF262A31),
-    brillo: Color(0xFF7A828C),
   );
 
   final bool oscuro;

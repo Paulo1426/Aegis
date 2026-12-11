@@ -202,14 +202,26 @@ class _DeviceDetail extends StatelessWidget {
                     dense: true,
                     title: Text(label),
                     // "Visto" es una fecha: metadato, con el tipo y color de
-                    // metadato de la paleta (oro + Old Standard TT).
+                    // metadato de la paleta (solo el tema oscuro define uno
+                    // propio; en el claro basta con el texto secundario).
                     subtitle: label == 'Visto'
-                        ? SelectableText(
-                            value,
-                            style: const TextStyle(
-                              fontFamily: PalaisTheme.metaFont,
-                              color: PalaisTheme.gold,
-                            ),
+                        ? Builder(
+                            builder: (context) {
+                              final oscuro =
+                                  Theme.of(context).brightness ==
+                                  Brightness.dark;
+                              return SelectableText(
+                                value,
+                                style: TextStyle(
+                                  fontFamily: oscuro
+                                      ? PalaisTheme.metaFont
+                                      : null,
+                                  color: oscuro
+                                      ? PalaisTheme.gold
+                                      : PalaisTheme.mutedGray,
+                                ),
+                              );
+                            },
                           )
                         : SelectableText(value),
                   ),

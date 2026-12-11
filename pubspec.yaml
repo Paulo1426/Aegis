@@ -101,6 +101,15 @@ flutter:
     - family: PinyonScript
       fonts:
         - asset: assets/fonts/PinyonScript-Regular.ttf
+    # Tema claro "editorial": Instrument Serif (títulos) y DM Sans (resto).
+    - family: InstrumentSerif
+      fonts:
+        - asset: assets/fonts/InstrumentSerif-Regular.ttf
+        - asset: assets/fonts/InstrumentSerif-Italic.ttf
+          style: italic
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/DMSans.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

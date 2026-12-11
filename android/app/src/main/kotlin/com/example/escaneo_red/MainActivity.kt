@@ -167,6 +167,15 @@ class MainActivity : FlutterActivity() {
                             .putBoolean("setupDone", true).apply()
                         result.success(null)
                     }
+                    "getThemeMode" -> result.success(
+                        getPreferences(Context.MODE_PRIVATE).getString("themeMode", "system"),
+                    )
+                    "setThemeMode" -> {
+                        val mode = call.argument<String>("mode") ?: "system"
+                        getPreferences(Context.MODE_PRIVATE).edit()
+                            .putString("themeMode", mode).apply()
+                        result.success(null)
+                    }
                     "specialAccess" -> result.success(
                         mapOf(
                             "usage" to hasUsageAccess(),
