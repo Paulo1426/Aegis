@@ -315,6 +315,7 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
       ),
       _ => UsageCard(
         title: 'Batería',
+        header: 'Uso: últimas 6 horas',
         total: 100,
         format: (v) => '$v %',
         parts: [
@@ -332,16 +333,6 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
       children: [
         if (usage != null) _chart(usage),
         if (_busy || _reading) const LinearProgressIndicator(),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: Text(switch (_tab) {
-            _ram =>
-              'Cierra todas de un toque, o marca solo las que quieras. Salen '
-                  'de la lista hasta que vuelvan a abrirse.',
-            _cache => 'Apps con más de 1 MB de caché y su parte del total',
-            _ => 'Últimas 6 horas, estimado según el tiempo en pantalla',
-          }, textAlign: TextAlign.center),
-        ),
         if (_tab != _ram && !_reading && _values == null)
           const TextButton(
             onPressed: openUsageAccess,
@@ -446,14 +437,14 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
       _ram => DeleteButton(
         key: const ValueKey(_ram),
         label: _selected.isEmpty
-            ? 'Liberar RAM (todas)'
+            ? 'Liberar RAM'
             : 'Liberar RAM (${_selected.length})',
         color: _colors[_ram],
         prepare: _busy ? null : _freeRam,
       ),
       _cache => DeleteButton(
         key: const ValueKey(_cache),
-        label: 'Vaciar caché (todas)',
+        label: 'Vaciar caché',
         color: _colors[_cache],
         prepare: _busy ? null : _clearCaches,
       ),

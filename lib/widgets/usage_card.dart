@@ -10,12 +10,17 @@ class UsageCard extends StatelessWidget {
     required this.total,
     required this.parts,
     required this.format,
+    this.header,
   });
 
   final String title;
   final int total;
   final List<(String, int, Color)> parts;
   final String Function(int value) format;
+
+  /// Reemplaza "título · total" cuando ese número no dice nada por sí solo
+  /// (p. ej. la batería, donde importa el período, no el 100%).
+  final String? header;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +38,7 @@ class UsageCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '$title · ${format(total)}',
+          header ?? '$title · ${format(total)}',
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),

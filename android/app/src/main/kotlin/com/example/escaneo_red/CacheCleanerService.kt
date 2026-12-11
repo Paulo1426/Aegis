@@ -91,7 +91,7 @@ class CacheCleanerService : AccessibilityService() {
                 Uri.fromParts("package", pkg, null),
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
         )
-        handler.postDelayed(tick, 800)
+        handler.postDelayed(tick, 500)
     }
 
     private fun step() {
@@ -102,7 +102,7 @@ class CacheCleanerService : AccessibilityService() {
             foreignTicks = 0
             if (if (forceStop) stopApp(root) else clearCache(root)) {
                 done++
-                handler.postDelayed(advance, 600)
+                handler.postDelayed(advance, 350)
                 return
             }
         } else if (seenSettings && front != null && ++foreignTicks >= 3) {
@@ -110,7 +110,7 @@ class CacheCleanerService : AccessibilityService() {
             finish("Limpieza detenida. ${summary()}")
             return
         }
-        if (SystemClock.uptimeMillis() > deadline) next() else handler.postDelayed(tick, 400)
+        if (SystemClock.uptimeMillis() > deadline) next() else handler.postDelayed(tick, 250)
     }
 
     // true cuando la cache de la app actual quedo borrada.
