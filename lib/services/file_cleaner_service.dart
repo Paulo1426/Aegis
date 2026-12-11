@@ -40,11 +40,12 @@ const _channel = MethodChannel('aegis/ram');
 /// Un audio o documento del almacenamiento compartido.
 typedef SharedFile = ({int id, String path, int size, DateTime modified});
 
+/// [kind]: 'audio', 'documents', 'compressed' u 'others'.
 /// `null` si falta "Acceso a todos los archivos".
-Future<List<SharedFile>?> loadSharedFiles({required bool audio}) async {
+Future<List<SharedFile>?> loadSharedFiles({required String kind}) async {
   final rows = await _channel.invokeListMethod<Map<Object?, Object?>>(
     'sharedFiles',
-    {'audio': audio},
+    {'kind': kind},
   );
   return rows
       ?.map(

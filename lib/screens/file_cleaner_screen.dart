@@ -188,6 +188,10 @@ class _FileCleanerScreenState extends State<FileCleanerScreen> {
             actions: {
               for (final category in StorageCategory.values)
                 category.label: () => _openCategory(category),
+              // Sin "Acceso a todos los archivos" la torta junta documentos,
+              // comprimidos y otros en una sola porción.
+              'Documentos y otros': () =>
+                  _openCategory(StorageCategory.documents),
             },
             slices: storageSlices(
               total: storage.total,

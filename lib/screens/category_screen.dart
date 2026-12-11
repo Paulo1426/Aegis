@@ -17,7 +17,9 @@ enum StorageCategory {
   videos('Videos'),
   images('Fotos'),
   audio('Audio'),
-  documents('Documentos y otros');
+  documents('Documentos'),
+  compressed('Comprimidos'),
+  others('Otros');
 
   const StorageCategory(this.label);
   final String label;
@@ -78,8 +80,10 @@ class _CategoryScreenState extends State<CategoryScreen> {
         StorageCategory.apps => await _apps(),
         StorageCategory.videos => await _media(AssetType.video),
         StorageCategory.images => await _media(AssetType.image),
-        StorageCategory.audio => await _files(audio: true),
-        StorageCategory.documents => await _files(audio: false),
+        StorageCategory.audio => await _files(kind: 'audio'),
+        StorageCategory.documents => await _files(kind: 'documents'),
+        StorageCategory.compressed => await _files(kind: 'compressed'),
+        StorageCategory.others => await _files(kind: 'others'),
       };
       if (!mounted) return;
       setState(() {
@@ -140,8 +144,15 @@ class _CategoryScreenState extends State<CategoryScreen> {
     ];
   }
 
-  Future<List<_Item>?> _files({required bool audio}) async {
-    final files = await loadSharedFiles(audio: audio);
+  static const _icons = {
+    'audio': Icons.audio_file,
+    'documents': Icons.description,
+    'compressed': Icons.folder_zip,
+    'others': Icons.insert_drive_file,
+  };
+
+  Future<List<_Item>?> _files({required String kind}) async {
+    final files = await loadSharedFiles(kind: kind);
     if (files == null) return null;
     return [
       for (final f in files)
@@ -153,10 +164,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
               '${_day(f.modified)} · '
               '${f.path.replaceFirst('/storage/emulated/0/', '').split('/').reversed.skip(1).toList().reversed.join('/')}',
           size: f.size,
-          leading: Icon(
-            audio ? Icons.audio_file : Icons.insert_drive_file,
-            size: 40,
-          ),
+          leading: Icon(_icons[kind], size: 40),
           asset: null,
         ),
     ];

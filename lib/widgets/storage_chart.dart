@@ -13,6 +13,8 @@ const _aqua = Color(0xFF00B894);
 const _yellow = Color(0xFFF2A600);
 const _magenta = Color(0xFFEE7FAC);
 const _violet = Color(0xFF6A4CE2);
+const _teal = Color(0xFF17A2A2);
+const _brown = Color(0xFF8D6E63);
 const _gray = Color(0xFFD9D9D9);
 
 /// Porciones del almacenamiento. "Sistema" es lo ocupado que no entra en las
@@ -26,13 +28,22 @@ List<StorageSlice> storageSlices({
   required int galleryVideos,
 }) {
   int get(String key) => max(0, breakdown?[key] ?? 0);
+  // Documentos/comprimidos/otros solo se separan con "Acceso a todos los
+  // archivos"; sin él, un 0 en comprimidos/otros sería "no se sabe", no
+  // "no hay", así que se muestran juntos como antes.
+  final filesSplit = breakdown?['filesSplit'] == 1;
   final known = <StorageSlice>[
     if (breakdown != null) ('Aplicaciones', get('apps'), _blue),
     ('Videos', breakdown == null ? galleryVideos : get('videos'), _orange),
     ('Fotos', breakdown == null ? galleryImages : get('images'), _aqua),
     if (breakdown != null) ...[
       ('Audio', get('audio'), _yellow),
-      ('Documentos y otros', get('documents'), _magenta),
+      if (filesSplit) ...[
+        ('Documentos', get('documents'), _magenta),
+        ('Comprimidos', get('compressed'), _teal),
+        ('Otros', get('others'), _brown),
+      ] else
+        ('Documentos y otros', get('documents'), _magenta),
     ],
   ];
   final used = known.fold<int>(0, (sum, s) => sum + s.$2);

@@ -452,6 +452,7 @@ class _OptimizerScreenState extends State<OptimizerScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SegmentedButton<PowerSavingLevel>(
+            showSelectedIcon: false,
             style: SegmentedButton.styleFrom(
               foregroundColor: _colors[_battery],
               selectedBackgroundColor: _colors[_battery],

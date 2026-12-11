@@ -123,12 +123,12 @@ class MainActivity : FlutterActivity() {
                     // Audio y documentos de otras apps: desde Android 11 piden
                     // "Acceso a todos los archivos".
                     "sharedFiles" -> {
-                        val audio = call.argument<Boolean>("audio") == true
+                        val kind = call.argument<String>("kind") ?: "others"
                         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
                             result.error("unsupported", "Disponible desde Android 11", null)
                         } else {
                             background(result) {
-                                if (Environment.isExternalStorageManager()) readFiles(audio) else null
+                                if (Environment.isExternalStorageManager()) readFiles(kind) else null
                             }
                         }
                     }
@@ -223,6 +223,9 @@ class MainActivity : FlutterActivity() {
         ) == AppOpsManager.MODE_ALLOWED
 
     // Bytes por tipo de contenido; null sin "Acceso a datos de uso".
+    // StorageStatsManager no separa documentos/comprimidos/otros: con "Acceso
+    // a todos los archivos" se suman por MediaStore; sin él, van todos juntos
+    // en "documents" como antes (no se puede saber cuánto es cada uno).
     private fun readBreakdown(): Map<String, Long>? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !hasUsageAccess()) return null
         val stats = getSystemService(StorageStatsManager::class.java)
@@ -231,14 +234,42 @@ class MainActivity : FlutterActivity() {
         val files = stats.queryExternalStatsForUser(StorageManager.UUID_DEFAULT, user)
         // Los archivos propios de las apps ya van dentro de "apps".
         val appFiles = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) files.appBytes else 0L
+        val rest = files.totalBytes - files.videoBytes - files.imageBytes -
+            files.audioBytes - appFiles
+        val canSplit = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            Environment.isExternalStorageManager()
         return mapOf(
             "apps" to apps.appBytes + apps.dataBytes,
             "videos" to files.videoBytes,
             "images" to files.imageBytes,
             "audio" to files.audioBytes,
-            "documents" to files.totalBytes - files.videoBytes - files.imageBytes -
-                files.audioBytes - appFiles,
+            // El lado Dart no debe mostrar comprimidos/otros en 0 cuando en
+            // realidad es que no se pudieron calcular: avisa si se separó.
+            "filesSplit" to if (canSplit) 1L else 0L,
+            "documents" to if (canSplit) sumBytes(fileSelection("documents")) else rest,
+            "compressed" to if (canSplit) sumBytes(fileSelection("compressed")) else 0L,
+            "others" to if (canSplit) sumBytes(fileSelection("others")) else 0L,
         )
+    }
+
+    // Suma SIZE de las filas de MediaStore.Files que cumplen [selection],
+    // ignorando carpetas indexadas (no tienen contenido propio que pese).
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
+    private fun sumBytes(selection: String): Long {
+        var total = 0L
+        contentResolver.query(
+            MediaStore.Files.getContentUri("external"),
+            arrayOf(FileColumns.SIZE, FileColumns.DATA),
+            selection,
+            null,
+            null,
+        )?.use {
+            while (it.moveToNext()) {
+                val path = it.getString(1) ?: continue
+                if (File(path).isFile) total += it.getLong(0)
+            }
+        }
+        return total
     }
 
     // Entradas y salidas de primer plano desde [since]; null sin permiso.
@@ -304,14 +335,32 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    // Audio, o todo lo que no es foto, video ni audio (1, 3 y 2 en MediaStore).
+    // "audio", "documents", "compressed" u "others" (lo que MediaStore no
+    // clasifica ni es foto/video/audio/documento, p.ej. instaladores .apk).
+    private val archiveExtensions = listOf("zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz")
+
+    // MediaStore.Files.FileColumns.MEDIA_TYPE: 1 imagen, 2 audio, 3 video,
+    // 6 documento (pdf/doc/xls/txt...). Los comprimidos no tienen tipo propio
+    // ahí, así que se detectan por extensión del nombre de archivo.
+    private fun fileSelection(kind: String): String {
+        val archive = archiveExtensions.joinToString(" OR ") {
+            "LOWER(${FileColumns.DATA}) LIKE '%.$it'"
+        }
+        return when (kind) {
+            "audio" -> "${FileColumns.MEDIA_TYPE} = 2"
+            "documents" -> "${FileColumns.MEDIA_TYPE} = 6"
+            "compressed" -> "${FileColumns.MEDIA_TYPE} NOT IN (1, 2, 3, 6) AND ($archive)"
+            else -> "${FileColumns.MEDIA_TYPE} NOT IN (1, 2, 3, 6) AND NOT ($archive)"
+        }
+    }
+
     @Suppress("DEPRECATION")
-    private fun readFiles(audio: Boolean): List<Map<String, Any>> {
+    private fun readFiles(kind: String): List<Map<String, Any>> {
         val out = ArrayList<Map<String, Any>>()
         contentResolver.query(
             MediaStore.Files.getContentUri("external"),
             arrayOf(FileColumns._ID, FileColumns.DATA, FileColumns.SIZE, FileColumns.DATE_MODIFIED),
-            FileColumns.MEDIA_TYPE + if (audio) " = 2" else " NOT IN (1, 2, 3)",
+            fileSelection(kind),
             null,
             "${FileColumns.SIZE} DESC",
         )?.use {
