@@ -79,20 +79,31 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
           ],
         ),
         floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-        floatingActionButton: FloatingActionButton(
+        floatingActionButton: FloatingActionButton.extended(
           onPressed: _provider.state == ScanState.scanning ? null : _startScan,
           tooltip: 'Escanear subred',
-          child: _provider.state == ScanState.scanning
+          extendedPadding: const EdgeInsets.symmetric(
+            horizontal: 32,
+            vertical: 12,
+          ),
+          icon: _provider.state == ScanState.scanning
               ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
-              : const Icon(Icons.wifi_find),
+              : const Icon(Icons.wifi_find, size: 26),
+          label: Text(
+            _provider.state == ScanState.scanning ? 'Escaneando…' : 'Escanear',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
         ),
         body: switch (_provider.state) {
           ScanState.idle => const Center(
-            child: RadarPulse(active: false, icon: Icons.wifi),
+            child: RadarPulse(active: true, icon: Icons.wifi),
           ),
           ScanState.error => Center(
             child: Text(

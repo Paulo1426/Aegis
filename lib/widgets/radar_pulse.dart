@@ -4,9 +4,10 @@ import '../animations/ciclo_lento.dart';
 import '../theme/palais_theme.dart';
 
 /// Reemplaza al texto plano ("ningún dispositivo respondió") con ondas que
-/// se expanden desde un ícono, mientras se espera el barrido. Quieto
-/// ([active]=false) para el estado inicial o cuando ya terminó: entonces solo
-/// queda el ícono. Con "reducir movimiento" del sistema nunca se anima.
+/// se expanden desde un ícono, mientras se espera el barrido (o para invitar
+/// a iniciarlo). Quieto ([active]=false) cuando ya terminó sin resultados:
+/// entonces solo queda el ícono. Con "reducir movimiento" del sistema nunca
+/// se anima.
 class RadarPulse extends StatefulWidget {
   const RadarPulse({
     super.key,
@@ -61,6 +62,14 @@ class _RadarPulseState extends State<RadarPulse> {
             size: const Size(160, 160),
             painter: _RadarPainter(_ciclo, PalaisTheme.teal),
           ),
+        Container(
+          width: 92,
+          height: 92,
+          decoration: BoxDecoration(
+            color: PalaisTheme.teal.withValues(alpha: 0.14),
+            shape: BoxShape.circle,
+          ),
+        ),
         Icon(widget.icon, size: 56, color: PalaisTheme.teal),
       ],
     ),
