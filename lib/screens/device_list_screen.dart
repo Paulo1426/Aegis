@@ -112,13 +112,18 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const RadarPulse(active: false, icon: Icons.wifi_off),
+                RadarPulse(
+                  active: false,
+                  icon: Icons.wifi_off,
+                  color: Theme.of(context).colorScheme.error,
+                ),
                 const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32),
                   child: Text(
                     _provider.errorMessage ?? '',
                     textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 17),
                   ),
                 ),
               ],

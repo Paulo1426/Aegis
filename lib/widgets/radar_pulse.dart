@@ -13,10 +13,13 @@ class RadarPulse extends StatefulWidget {
     super.key,
     this.active = true,
     this.icon = Icons.wifi_find,
+    this.color,
   });
 
   final bool active;
   final IconData icon;
+  // Color del ícono y su fondo; por defecto el teal de siempre.
+  final Color? color;
 
   @override
   State<RadarPulse> createState() => _RadarPulseState();
@@ -51,29 +54,32 @@ class _RadarPulseState extends State<RadarPulse> {
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 160,
-    height: 160,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        if (widget.active)
-          CustomPaint(
-            size: const Size(160, 160),
-            painter: _RadarPainter(_ciclo, PalaisTheme.teal),
+  Widget build(BuildContext context) {
+    final color = widget.color ?? PalaisTheme.teal;
+    return SizedBox(
+      width: 160,
+      height: 160,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (widget.active)
+            CustomPaint(
+              size: const Size(160, 160),
+              painter: _RadarPainter(_ciclo, color),
+            ),
+          Container(
+            width: 92,
+            height: 92,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
           ),
-        Container(
-          width: 92,
-          height: 92,
-          decoration: BoxDecoration(
-            color: PalaisTheme.teal.withValues(alpha: 0.14),
-            shape: BoxShape.circle,
-          ),
-        ),
-        Icon(widget.icon, size: 56, color: PalaisTheme.teal),
-      ],
-    ),
-  );
+          Icon(widget.icon, size: 56, color: color),
+        ],
+      ),
+    );
+  }
 }
 
 class _RadarPainter extends CustomPainter {
