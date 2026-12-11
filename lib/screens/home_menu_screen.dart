@@ -7,9 +7,10 @@ import 'optimizer_screen.dart';
 import '../widgets/liquid_glass/liquid_background.dart';
 import '../widgets/liquid_glass/liquid_glass_card.dart';
 
-/// Punto de entrada: elegir entre los módulos del proyecto. Las tres
-/// tarjetas se reparten toda la pantalla; abajo, un inicio de sesión
-/// opcional (no hace falta para usar la app).
+/// Punto de entrada: elegir entre los módulos del proyecto. El centro queda
+/// para la marca (con una animación); los módulos van compactos abajo, y
+/// debajo de todo, un inicio de sesión opcional (no hace falta para usar
+/// la app).
 class HomeMenuScreen extends StatelessWidget {
   const HomeMenuScreen({super.key});
 
@@ -41,49 +42,33 @@ class HomeMenuScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: _ModuleCard(
-                          icon: Icons.wifi_find,
-                          blobColor: PalaisTheme.teal,
-                          title: 'ADMINISTRAR WIFI',
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const DeviceListScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Expanded(
-                        child: _ModuleCard(
-                          icon: Icons.speed,
-                          blobColor: PalaisTheme.brown,
-                          title: 'OPTIMIZADOR',
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const OptimizerScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Expanded(
-                        child: _ModuleCard(
-                          icon: Icons.cleaning_services,
-                          blobColor: PalaisTheme.silver,
-                          title: 'ALMACENAMIENTO',
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const FileCleanerScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                const Expanded(child: Center(child: _AnimatedBrand())),
+                _ModuleCard(
+                  icon: Icons.wifi_find,
+                  blobColor: PalaisTheme.teal,
+                  title: 'ADMINISTRAR WIFI',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const DeviceListScreen()),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _ModuleCard(
+                  icon: Icons.speed,
+                  blobColor: PalaisTheme.brown,
+                  title: 'OPTIMIZADOR',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const OptimizerScreen()),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _ModuleCard(
+                  icon: Icons.cleaning_services,
+                  blobColor: PalaisTheme.silver,
+                  title: 'ALMACENAMIENTO',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const FileCleanerScreen(),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -93,6 +78,71 @@ class HomeMenuScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Lo único "vivo" en pantalla: un brillo que respira detrás del escudo,
+/// para que el centro (ya libre al bajar las tarjetas) no quede vacío.
+class _AnimatedBrand extends StatefulWidget {
+  const _AnimatedBrand();
+
+  @override
+  State<_AnimatedBrand> createState() => _AnimatedBrandState();
+}
+
+class _AnimatedBrandState extends State<_AnimatedBrand>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 2),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            final t = Curves.easeInOut.transform(_controller.value);
+            return Container(
+              width: 140 + 24 * t,
+              height: 140 + 24 * t,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: PalaisTheme.teal.withValues(alpha: 0.10 + 0.08 * t),
+              ),
+              child: child,
+            );
+          },
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Image.asset(
+              'assets/aegis_logo.png',
+              width: 96,
+              height: 96,
+              excludeFromSemantics: true,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Protege, optimiza y limpia tu equipo',
+          textAlign: TextAlign.center,
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(color: PalaisTheme.teal),
+        ),
+      ],
     );
   }
 }
@@ -146,27 +196,30 @@ class _ModuleCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          // Scroll en vez de desbordar si la tarjeta queda baja (pantallas
-          // chicas, apaisado, varias ventanas o letra grande).
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: blobColor.withValues(alpha: 0.35),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: PalaisTheme.teal, size: 26),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: blobColor.withValues(alpha: 0.35),
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: 12),
-                Text(title, style: Theme.of(context).textTheme.titleLarge),
-              ],
-            ),
+                child: Icon(icon, color: PalaisTheme.teal, size: 22),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                color: PalaisTheme.teal.withValues(alpha: 0.6),
+              ),
+            ],
           ),
         ),
       ),
