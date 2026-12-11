@@ -33,7 +33,9 @@ class _FileCleanerScreenState extends State<FileCleanerScreen> {
   String _progress = '';
   List<CleanableFile> _all = const [];
   List<CleanableFile> _shown = const [];
-  _Filter _filter = _Filter.large;
+  // null: nada buscado todavía, el usuario debe elegir "Grandes" o
+  // "Duplicados". Se mantiene entre recargas para no pedir elegir de nuevo.
+  _Filter? _filter;
   ({int total, int free, Map<String, int>? breakdown})? _storage;
   final Set<CleanableFile> _selected = {};
   late final AppLifecycleListener _lifecycle;
@@ -92,17 +94,19 @@ class _FileCleanerScreenState extends State<FileCleanerScreen> {
       _all = all;
       _loading = false;
     });
-    await _applyFilter();
+    if (_filter != null) await _applyFilter();
   }
 
   Future<void> _applyFilter() async {
+    final filter = _filter;
+    if (filter == null) return;
     setState(() {
       _busy = true;
       _selected.clear();
     });
     var result = <CleanableFile>[];
     try {
-      result = switch (_filter) {
+      result = switch (filter) {
         _Filter.duplicates => await _service.duplicates(_all),
         _Filter.large => _service.largerThan(_all),
       };
@@ -221,19 +225,27 @@ class _FileCleanerScreenState extends State<FileCleanerScreen> {
                 label: Text('Duplicados'),
               ),
             ],
-            selected: {_filter},
+            selected: _filter == null ? const {} : {_filter!},
+            emptySelectionAllowed: true,
             // Bloqueado mientras filtra: un resultado viejo no debe pisar al
-            // filtro elegido después.
+            // filtro elegido después. Un toque que solo deselecciona se
+            // ignora: no hay nada que "vaciar", hay que elegir el otro.
             onSelectionChanged: _busy
                 ? null
                 : (s) {
+                    if (s.isEmpty) return;
                     setState(() => _filter = s.first);
                     _applyFilter();
                   },
           ),
         ),
         if (_busy) const LinearProgressIndicator(),
-        if (_shown.isEmpty && !_busy)
+        if (_filter == null && !_busy)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('Elige "Grandes" o "Duplicados" para buscar.'),
+          )
+        else if (_shown.isEmpty && !_busy)
           const Padding(
             padding: EdgeInsets.all(24),
             child: Text('Nada que mostrar aquí.'),
