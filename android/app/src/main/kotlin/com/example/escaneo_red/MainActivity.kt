@@ -408,16 +408,15 @@ class MainActivity : FlutterActivity() {
         val memory = ActivityManager.MemoryInfo()
         activityManager().getMemoryInfo(memory)
         val disk = StatFs(Environment.getDataDirectory().path)
-        var total = disk.totalBytes
+        // StorageStatsManager.getTotalBytes() se probó aquí antes, pero en un
+        // Samsung con Android 16 devolvía el disco completo (datos + sistema,
+        // ~33 GB que el usuario nunca puede usar); el StatFs de la partición
+        // de datos coincide con lo que reporta "df" y es lo que el usuario
+        // realmente tiene disponible.
+        val total = disk.totalBytes
         var cache: Long? = null
         val cacheSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val stats = getSystemService(StorageStatsManager::class.java)
-            try {
-                total = stats.getTotalBytes(StorageManager.UUID_DEFAULT)
-            } catch (e: Exception) {
-                // Queda el total de la particion de datos.
-            }
             try {
                 // Igual que "apps" en readBreakdown(): el agregado de
                 // queryStatsForUser() puede venir inflado, se suma app por app.
