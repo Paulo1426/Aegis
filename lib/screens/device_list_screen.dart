@@ -166,22 +166,27 @@ class _DeviceDetail extends StatelessWidget {
       ('Nombre', device.name ?? 'El equipo no publica ninguno'),
       ('IP', device.ip),
       ('MAC y fabricante', 'No disponibles: Android 10+ no deja leerlos'),
-      ('Sistema estimado', device.osGuess.label),
       ('Tiempo de respuesta', '${device.rtt?.inMilliseconds ?? '?'} ms'),
       ('TTL', '${device.ttl ?? '?'}'),
       ('Visto', '${device.lastSeen}'.split('.').first),
     ];
     return SafeArea(
       child: SingleChildScrollView(
-        child: Column(
-          children: [
-            for (final (label, value) in rows)
-              ListTile(
-                dense: true,
-                title: Text(label),
-                subtitle: SelectableText(value),
-              ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+          child: LiquidGlassCard(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (label, value) in rows)
+                  ListTile(
+                    dense: true,
+                    title: Text(label),
+                    subtitle: SelectableText(value),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

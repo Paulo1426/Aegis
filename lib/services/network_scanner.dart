@@ -1,12 +1,26 @@
 import 'package:dart_ping/dart_ping.dart';
+import 'package:flutter/services.dart';
 import 'package:network_info_plus/network_info_plus.dart';
 
 import '../models/device.dart';
 import 'name_resolver.dart';
 
+const _channel = MethodChannel('aegis/ram');
+
 /// Ping sweep de la subred WiFi local. Ver ESPECIFICACION.md, Módulo 1.
 class NetworkScanner {
   final NetworkInfo _info = NetworkInfo();
+
+  /// Nombre de este teléfono (el que anuncia por Bluetooth/Wi-Fi Direct), o
+  /// "Este teléfono" si el canal nativo falla.
+  Future<String> _thisPhoneName() async {
+    try {
+      final name = await _channel.invokeMethod<String>('deviceName');
+      return name ?? 'Este teléfono';
+    } catch (_) {
+      return 'Este teléfono';
+    }
+  }
 
   /// IP propia en la WiFi actual, o null si no hay WiFi / falta permiso de
   /// ubicación (Android exige ACCESS_FINE_LOCATION para esto desde API 29).
@@ -76,12 +90,13 @@ class NetworkScanner {
     final ip = await ownIp();
     if (ip == null) throw 'Sin IP de WiFi: conéctate a una red WiFi.';
     final gateway = await _info.getWifiGatewayIP();
+    final thisName = await _thisPhoneName();
     final hosts = hostsForSubnet(ip);
 
     Future<Device> probe(String host) async {
       final device = await pingHost(host, timeoutSeconds: timeoutSeconds);
       if (!device.reachable) return device;
-      if (host == ip) return device.named('Este teléfono');
+      if (host == ip) return device.named(thisName);
       final name = await resolveName(host);
       if (host != gateway) return device.named(name);
       return device.named(name == null ? 'Router' : 'Router · $name');

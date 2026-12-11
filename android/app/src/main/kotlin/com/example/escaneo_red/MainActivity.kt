@@ -42,6 +42,12 @@ class MainActivity : FlutterActivity() {
                         activityManager().killBackgroundProcesses(pkg)
                         result.success(null)
                     }
+                    // Nombre que el propio teléfono anuncia en la red (el mismo
+                    // que se ve al emparejar Bluetooth o Wi-Fi Direct).
+                    "deviceName" -> result.success(
+                        Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
+                            ?: Build.MODEL,
+                    )
                     // En otro hilo: sumar la cache de todas las apps puede tardar.
                     "usage" -> background(result) { readUsage() }
                     "storage" -> background(result) {
