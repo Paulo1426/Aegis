@@ -230,8 +230,15 @@ class MainActivity : FlutterActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !hasUsageAccess()) return null
         val stats = getSystemService(StorageStatsManager::class.java)
         val user = Process.myUserHandle()
-        val apps = stats.queryStatsForUser(StorageManager.UUID_DEFAULT, user)
         val files = stats.queryExternalStatsForUser(StorageManager.UUID_DEFAULT, user)
+        // stats.queryStatsForUser() (el agregado de todas las apps de una vez)
+        // da numeros muy inflados en algunos equipos (visto en un Samsung con
+        // Android 16: 219 GB cuando dumpsys diskstats marcaba ~21 GB reales);
+        // sumar app por app es lo que ya usa "ver tamaño de cada app" y sí
+        // coincide con la cifra real de Android.
+        val appsTotal = appStats(
+            packageManager.getInstalledApplications(0).map { it.packageName },
+        ) { it.appBytes + it.dataBytes }.values.sum()
         // Los archivos propios de las apps ya van dentro de "apps".
         val appFiles = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) files.appBytes else 0L
         val rest = files.totalBytes - files.videoBytes - files.imageBytes -
@@ -239,7 +246,7 @@ class MainActivity : FlutterActivity() {
         val canSplit = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
             Environment.isExternalStorageManager()
         return mapOf(
-            "apps" to apps.appBytes + apps.dataBytes,
+            "apps" to appsTotal,
             "videos" to files.videoBytes,
             "images" to files.imageBytes,
             "audio" to files.audioBytes,
@@ -412,10 +419,11 @@ class MainActivity : FlutterActivity() {
                 // Queda el total de la particion de datos.
             }
             try {
-                cache = stats.queryStatsForUser(
-                    StorageManager.UUID_DEFAULT,
-                    Process.myUserHandle(),
-                ).cacheBytes
+                // Igual que "apps" en readBreakdown(): el agregado de
+                // queryStatsForUser() puede venir inflado, se suma app por app.
+                cache = cacheSizes(
+                    packageManager.getInstalledApplications(0).map { it.packageName },
+                ).values.sum()
             } catch (e: Exception) {
                 // Sin "Acceso a datos de uso" lanza SecurityException: cache = null.
             }
