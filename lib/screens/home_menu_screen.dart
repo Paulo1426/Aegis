@@ -49,9 +49,7 @@ class HomeMenuScreen extends StatelessWidget {
                         child: _ModuleCard(
                           icon: Icons.wifi_find,
                           blobColor: PalaisTheme.teal,
-                          title: 'ESCANEO DE RED',
-                          subtitle:
-                              'Barre la WiFi actual: nombre, IP y SO estimado de cada equipo conectado.',
+                          title: 'ADMINISTRAR WIFI',
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => const DeviceListScreen(),
@@ -65,8 +63,6 @@ class HomeMenuScreen extends StatelessWidget {
                           icon: Icons.speed,
                           blobColor: PalaisTheme.brown,
                           title: 'OPTIMIZADOR',
-                          subtitle:
-                              'Cerrar apps, borrar caché y ahorro de batería.',
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => const OptimizerScreen(),
@@ -79,9 +75,7 @@ class HomeMenuScreen extends StatelessWidget {
                         child: _ModuleCard(
                           icon: Icons.cleaning_services,
                           blobColor: PalaisTheme.silver,
-                          title: 'LIMPIADOR DE ARCHIVOS',
-                          subtitle:
-                              'Qué ocupa tu almacenamiento y fotos/videos duplicados o grandes para borrar.',
+                          title: 'ALMACENAMIENTO',
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => const FileCleanerScreen(),
@@ -136,14 +130,12 @@ class _ModuleCard extends StatelessWidget {
   final IconData icon;
   final Color blobColor;
   final String title;
-  final String subtitle;
   final VoidCallback onTap;
 
   const _ModuleCard({
     required this.icon,
     required this.blobColor,
     required this.title,
-    required this.subtitle,
     required this.onTap,
   });
 
@@ -173,15 +165,6 @@ class _ModuleCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(title, style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: PalaisTheme.ink),
-                ),
               ],
             ),
           ),
