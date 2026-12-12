@@ -187,6 +187,7 @@ class _DeviceDetail extends StatelessWidget {
       ('MAC y fabricante', 'No disponibles: Android 10+ no deja leerlos'),
       ('Tiempo de respuesta', '${device.rtt?.inMilliseconds ?? '?'} ms'),
       ('TTL', '${device.ttl ?? '?'}'),
+      ('Sistema operativo', device.osGuess.label),
       ('Visto', '${device.lastSeen}'.split('.').first),
     ];
     return SafeArea(

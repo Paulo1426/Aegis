@@ -31,9 +31,6 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # Requerido por lib/widgets/liquid_glass/ (tema Liquid Glass)
-  flutter_animate: ^4.5.2
-
   # Escaneo de red: IP/subred propia, permisos de ubicación (Android exige
   # location permission para listar info de WiFi/ARP), y ping a la subred.
   network_info_plus: ^6.1.4
@@ -77,17 +74,6 @@ flutter:
   assets:
     - assets/aegis_logo.png
   fonts:
-    - family: PlusJakartaSans
-      fonts:
-        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
-        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
-          weight: 800
     # Tema "editorial": Instrument Serif (títulos) y DM Sans (resto), en los
     # dos colores (claro/oscuro) del mismo diseño.
     - family: InstrumentSerif

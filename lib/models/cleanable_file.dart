@@ -1,10 +1,5 @@
 import 'package:photo_manager/photo_manager.dart';
 
-/// Razón por la que un archivo aparece en el limpiador. Un mismo archivo
-/// puede calificar por más de una (ej. viejo Y grande); se guarda solo la
-/// razón con la que se lo encontró en el filtro activo.
-enum CleanReason { duplicate, large }
-
 /// Foto/video candidato a limpieza, con su tamaño ya resuelto (fileSize de
 /// AssetEntity es async, se resuelve una vez al cargar para no repetir el
 /// canal de plataforma en cada filtro/orden).
