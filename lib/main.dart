@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'screens/home_menu_screen.dart';
@@ -15,6 +16,14 @@ Future<void> main() async {
     // Sin respuesta nativa se entra directo al menú.
   }
   await loadThemeMode();
+  try {
+    // En Android lee android/app/google-services.json; sin ese archivo el
+    // inicio de sesión con Google/correo no funciona, pero el resto de la
+    // app sigue igual (no hace falta Firebase para nada más).
+    await Firebase.initializeApp();
+  } catch (_) {
+    // Sigue sin cuenta: los botones de Google/Correo mostrarán el error.
+  }
   runApp(MyApp(firstRun: firstRun));
 }
 

@@ -5,7 +5,7 @@
 # MainActivity y CacheCleanerService ya se mantienen por estar declarados en
 # el manifest (AGP los protege automáticamente); esta línea es un refuerzo
 # explícito y barato por si ese comportamiento cambiara.
--keep class com.example.escaneo_red.** { *; }
+-keep class com.paulo.Aegis.** { *; }
 
 # Las excepciones conservan su nombre de clase en el stack trace, útil al
 # leerlo con build/symbols (--split-debug-info).

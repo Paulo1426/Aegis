@@ -1,7 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../services/auth_service.dart';
 import '../theme/palais_theme.dart';
 import 'device_list_screen.dart';
+import 'email_auth_screen.dart';
 import 'file_cleaner_screen.dart';
 import 'optimizer_screen.dart';
 import 'settings_screen.dart';
@@ -167,9 +170,81 @@ class _AnimatedBrandState extends State<_AnimatedBrand>
 class _SignInRow extends StatelessWidget {
   const _SignInRow();
 
-  void _comingSoon(BuildContext context) => ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(const SnackBar(content: Text('Disponible pronto.')));
+  void _toast(BuildContext context, String msg) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+
+  Future<void> _google(BuildContext context) async {
+    try {
+      await signInWithGoogle(); // null: el usuario cerró el selector.
+    } on FirebaseAuthException catch (e) {
+      if (context.mounted) _toast(context, authErrorMessage(e));
+    } catch (e) {
+      if (context.mounted) _toast(context, 'No se pudo iniciar sesión: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Sin Firebase.initializeApp() (todavía sin configurar, o en pruebas)
+    // FirebaseAuth.instance lanza al tocarlo: se ve como si nadie hubiera
+    // iniciado sesión, en vez de romper el menú entero.
+    Stream<User?>? stream;
+    User? initial;
+    try {
+      stream = authStateChanges;
+      initial = currentUser;
+    } catch (_) {
+      // stream queda null: la fila se ve como si no hubiera sesión.
+    }
+    if (stream == null) {
+      return _SignInButtons(
+        onGoogle: () =>
+            _toast(context, 'Inicio de sesión no disponible todavía.'),
+        onCorreo: () =>
+            _toast(context, 'Inicio de sesión no disponible todavía.'),
+      );
+    }
+    return StreamBuilder<User?>(
+      stream: stream,
+      initialData: initial,
+      builder: (context, snapshot) {
+        final user = snapshot.data;
+        if (user == null) {
+          return _SignInButtons(
+            onGoogle: () => _google(context),
+            onCorreo: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const EmailAuthScreen())),
+          );
+        }
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                'Hola, ${user.displayName ?? user.email ?? 'usuario'}',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Cerrar sesión',
+              icon: const Icon(Icons.logout),
+              onPressed: signOut,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Los dos botones "sin sesión"; se ve igual con Firebase listo o sin
+/// configurar todavía (cambia solo qué hace cada botón al tocarlo).
+class _SignInButtons extends StatelessWidget {
+  const _SignInButtons({required this.onGoogle, required this.onCorreo});
+
+  final VoidCallback onGoogle;
+  final VoidCallback onCorreo;
 
   @override
   Widget build(BuildContext context) {
@@ -177,13 +252,13 @@ class _SignInRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         TextButton.icon(
-          onPressed: () => _comingSoon(context),
+          onPressed: onGoogle,
           icon: const Icon(Icons.g_mobiledata, size: 28),
           label: const Text('Google'),
         ),
         const SizedBox(width: 8),
         TextButton.icon(
-          onPressed: () => _comingSoon(context),
+          onPressed: onCorreo,
           icon: const Icon(Icons.mail_outline),
           label: const Text('Correo'),
         ),

@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "365950981344",
+    "project_id": "aegis-bf9b1",
+    "storage_bucket": "aegis-bf9b1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365950981344:android:ff467d9ad613ad1a37ec85",
+        "android_client_info": {
+          "package_name": "com.paulo.Aegis"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "365950981344-mb136gpsbm01jnrthcura3jju17j1cao.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.paulo.Aegis",
+            "certificate_hash": "e004e2ae6ffade3d4ffd6ac19488f95315dc4f64"
+          }
+        },
+        {
+          "client_id": "365950981344-mquo3rfdkjmhj48omq1lmgb2g8q68la6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBcpniiItls0H-VzliE0gxHUuMVYwckTpg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "365950981344-mquo3rfdkjmhj48omq1lmgb2g8q68la6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

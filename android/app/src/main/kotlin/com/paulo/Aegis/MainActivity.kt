@@ -1,4 +1,4 @@
-package com.example.escaneo_red
+package com.paulo.Aegis
 
 import android.app.ActivityManager
 import android.app.AppOpsManager
