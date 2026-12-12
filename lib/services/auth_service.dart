@@ -38,6 +38,9 @@ String authErrorMessage(FirebaseAuthException e) => switch (e.code) {
   'email-already-in-use' => 'Ya hay una cuenta con ese correo.',
   'weak-password' => 'La contraseña debe tener al menos 6 caracteres.',
   'network-request-failed' => 'Sin conexión: revisa tu internet.',
+  'operation-not-allowed' =>
+    'El inicio de sesión con correo no está activado en Firebase todavía '
+        '(Authentication > Sign-in method > Correo electrónico/contraseña).',
   _ => 'No se pudo iniciar sesión: ${e.message}',
 };
 
